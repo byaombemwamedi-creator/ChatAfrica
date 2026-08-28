@@ -1,0 +1,1957 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Africa - Byao Mobile Solutions</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --primary-color: #1e1b4b;
+            --accent-color: #f59e0b;
+            --bg-chat: #f8fafc;
+            --bubble-incoming: #ffffff;
+            --bubble-outgoing: #e0e7ff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --sidebar-bg: #ffffff;
+            --header-sub: #94a3b8;
+            --dropdown-bg: #ffffff;
+            --dropdown-border: #cbd5e1;
+            --dropdown-hover: rgba(245, 158, 11, 0.15);
+        }
+
+        body.dark-theme {
+            --primary-color: #0f172a;
+            --bg-chat: #020617;
+            --bubble-incoming: #1e293b;
+            --bubble-outgoing: #312e81;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --sidebar-bg: #0b1120;
+            --dropdown-bg: #0f172a;
+            --dropdown-border: #334155;
+            --dropdown-hover: rgba(245, 158, 11, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #0f172a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            transition: background 0.3s;
+        }
+
+        .app-container {
+            width: 100%;
+            height: 100%;
+            background: var(--bg-chat);
+            display: flex;
+            flex-direction: row;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+            transition: background 0.3s;
+            animation: fadeInApp 0.5s ease-out;
+        }
+
+        @keyframes fadeInApp {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @media (min-width: 768px) {
+            .app-container {
+                width: 95vw;
+                height: 92vh;
+                border-radius: 16px;
+            }
+        }
+
+        .custom-modal {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+            animation: fadeInOverlay 0.3s ease;
+        }
+        @keyframes fadeInOverlay {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-card {
+            background: var(--sidebar-bg);
+            color: var(--text-main);
+            padding: 25px;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 380px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            position: relative;
+            animation: scaleUpModal 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes scaleUpModal {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .close-modal-x {
+            position: absolute;
+            top: 12px; right: 15px;
+            background: none; border: none;
+            font-size: 18px; color: var(--text-muted);
+            cursor: pointer; font-weight: bold;
+            transition: transform 0.2s, color 0.2s;
+        }
+        .close-modal-x:hover { color: #ef4444; transform: rotate(90deg); }
+
+        .modal-card h3 { color: var(--primary-color); margin-bottom: 10px; }
+        .dark-theme .modal-card h3 { color: var(--accent-color); }
+        .modal-card p { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; text-align: left; }
+        .modal-card input {
+            width: 100%; padding: 12px; margin-bottom: 15px;
+            border: 1px solid #cbd5e1; border-radius: 8px; outline: none; font-size: 14px;
+            background: var(--bg-chat); color: var(--text-main);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .modal-card input:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+        }
+        .modal-btns { display: flex; gap: 10px; }
+        .modal-card button.action-btn {
+            background: var(--primary-color); color: white; border: none;
+            padding: 12px; flex: 1; border-radius: 8px; font-weight: bold; cursor: pointer;
+            transition: filter 0.2s, transform 0.1s;
+        }
+        .modal-card button.action-btn:hover { filter: brightness(1.2); }
+        .modal-card button.action-btn:active { transform: scale(0.97); }
+
+        .modal-card button.secondary {
+            background: #cbd5e1; color: #0f172a; border: none; padding: 12px; flex: 1; border-radius: 8px; font-weight: bold; cursor: pointer;
+            transition: filter 0.2s, transform 0.1s;
+        }
+        .modal-card button.secondary:hover { filter: brightness(0.95); }
+        .modal-card button.secondary:active { transform: scale(0.97); }
+
+        #toastNotification {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: var(--primary-color);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 13px;
+            z-index: 2000;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            border: 1px solid var(--accent-color);
+            opacity: 0;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s;
+        }
+        #toastNotification.show {
+            display: block;
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        #uploadingOverlay {
+            position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%) scale(0.9);
+            background: var(--primary-color); color: white; padding: 8px 16px;
+            border-radius: 20px; font-size: 12px; display: none; z-index: 1500;
+            border: 1px solid var(--accent-color); align-items: center; gap: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            animation: bounceInUpload 0.3s forwards;
+        }
+        @keyframes bounceInUpload {
+            to { transform: translateX(-50%) scale(1); }
+        }
+
+        #cameraModal {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); display: none; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 3000; padding: 15px;
+            animation: fadeInOverlay 0.3s ease;
+        }
+        #cameraStream { width: 100%; max-width: 450px; height: auto; max-height: 65vh; border-radius: 12px; background: #000; object-fit: cover; }
+
+        .sidebar {
+            position: absolute;
+            top: 0; left: -100%;
+            width: 300px;
+            height: 100%;
+            background-color: var(--sidebar-bg);
+            border-right: 1px solid #1e293b;
+            display: flex;
+            flex-direction: column;
+            z-index: 500;
+            transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 5px 0 15px rgba(0,0,0,0.3);
+        }
+        .sidebar.mobile-open { left: 0; }
+        @media (min-width: 768px) {
+            .sidebar { position: relative; left: 0; width: 360px; box-shadow: none; }
+        }
+
+        .my-profile-banner {
+            padding: 14px 16px;
+            background: linear-gradient(135deg, var(--primary-color), #1e293b);
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 2px solid var(--accent-color);
+            cursor: pointer;
+            transition: filter 0.2s;
+        }
+        .my-profile-banner:hover { filter: brightness(1.1); }
+        .my-profile-avatar {
+            width: 45px; height: 45px; background: var(--accent-color); color: var(--primary-color);
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 20px; flex-shrink: 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+        }
+        .my-profile-banner:hover .my-profile-avatar { transform: rotate(10deg) scale(1.05); }
+        
+        .my-profile-info h4 { font-size: 15px; color: #fff; margin-bottom: 2px; }
+        .my-profile-info p { font-size: 11px; color: var(--accent-color); }
+
+        .sidebar-nav-tabs {
+            display: flex;
+            background: var(--sidebar-bg);
+            border-bottom: 1px solid #1e293b;
+        }
+        .sidebar-tab {
+            flex: 1; padding: 12px; text-align: center; font-size: 11px; font-weight: bold;
+            color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+        }
+        .sidebar-tab:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.02); }
+        .sidebar-tab.active {
+            color: var(--accent-color);
+            border-bottom-color: var(--accent-color);
+            background: rgba(245, 158, 11, 0.05);
+        }
+
+        .search-box-sidebar {
+            padding: 10px 14px; background: var(--sidebar-bg); border-bottom: 1px solid #1e293b;
+            display: flex; gap: 8px; align-items: center;
+        }
+        .search-box-sidebar input {
+            flex: 1; padding: 8px 14px; border: 1px solid #334155; border-radius: 20px;
+            outline: none; font-size: 13px; background: var(--bg-chat); color: var(--text-main);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .search-box-sidebar input:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.15);
+        }
+        .add-group-btn {
+            background: var(--accent-color); border: none; width: 34px; height: 34px;
+            border-radius: 50%; color: var(--primary-color); font-weight: bold; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 18px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: transform 0.2s, filter 0.2s;
+        }
+        .add-group-btn:hover { transform: scale(1.1); filter: brightness(1.1); }
+        .add-group-btn:active { transform: scale(0.95); }
+
+        .chat-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+        .chat-item {
+            padding: 10px 12px; display: flex; align-items: center; gap: 12px;
+            cursor: pointer; transition: all 0.25s ease; border-radius: 10px;
+            background: rgba(255, 255, 255, 0.01); border: 1px solid rgba(255, 255, 255, 0.03);
+            animation: fadeInItem 0.3s ease backwards;
+        }
+        @keyframes fadeInItem {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .chat-item:hover { background-color: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.2); transform: translateX(3px); }
+        .chat-item.active { background-color: rgba(245, 158, 11, 0.15); border-color: var(--accent-color); box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+
+        .chat-main { flex: 1; display: flex; flex-direction: column; background: var(--bg-chat); height: 100%; min-width: 0; position: relative; }
+
+        .chat-header {
+            background-color: var(--primary-color); color: #ffffff; padding: 12px 16px;
+            display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 3px solid var(--accent-color);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .header-user-info { display: flex; align-items: center; gap: 12px; }
+        .mobile-menu-toggle { background: none; border: none; color: white; font-size: 20px; cursor: pointer; display: inline-flex; align-items: center; margin-right: 4px; transition: transform 0.2s; }
+        .mobile-menu-toggle:hover { transform: scale(1.1); }
+        @media (min-width: 768px) { .mobile-menu-toggle { display: none; } }
+
+        .avatar {
+            width: 45px; height: 45px; background-color: var(--accent-color);
+            color: var(--primary-color); border-radius: 50%; display: flex;
+            justify-content: center; align-items: center; font-weight: bold; font-size: 18px; overflow: hidden;
+            flex-shrink: 0; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+        }
+        .avatar:hover { transform: scale(1.05); }
+
+        .header-info h2 { font-size: 16px; margin-bottom: 2px; color: #ffffff; }
+        .header-info p { font-size: 11px; color: var(--header-sub); }
+
+        .header-actions { display: flex; gap: 12px; color: white; font-size: 16px; align-items: center; position: relative; }
+        .header-actions span { cursor: pointer; transition: transform 0.2s, color 0.2s; padding: 4px; }
+        .header-actions span:hover { transform: scale(1.15); color: var(--accent-color); }
+
+        #menuDropdown {
+            position: absolute; top: 45px; right: 0; background: var(--dropdown-bg);
+            border: 2px solid var(--accent-color); border-radius: 12px; width: 260px; display: none;
+            flex-direction: column; box-shadow: 0 10px 25px rgba(0,0,0,0.4); z-index: 200;
+            overflow: hidden; animation: fadeInDropdown 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-origin: top right;
+        }
+        @keyframes fadeInDropdown {
+            from { opacity: 0; transform: scale(0.9) translateY(-8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        #menuDropdown button {
+            background: none; border: none; padding: 12px 16px; text-align: left;
+            color: var(--text-main); font-size: 13px; font-weight: 500; cursor: pointer; 
+            border-bottom: 1px solid var(--dropdown-border); display: flex; align-items: center; gap: 10px;
+            transition: background 0.2s, color 0.2s, padding-left 0.2s;
+        }
+        #menuDropdown button:last-child { border-bottom: none; }
+        #menuDropdown button:hover { background: var(--dropdown-hover); color: var(--accent-color); padding-left: 20px; }
+
+        .chat-messages {
+            flex: 1; padding: 16px; overflow-y: auto;
+            background: linear-gradient(to bottom, var(--bg-chat), var(--sidebar-bg));
+            display: flex; flex-direction: column; gap: 12px;
+        }
+
+        .message {
+            max-width: 75%; padding: 10px 14px; border-radius: 10px;
+            font-size: 14px; line-height: 1.4; position: relative;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05); color: var(--text-main); word-break: break-word;
+            animation: messagePopIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            transform-origin: bottom;
+        }
+        @keyframes messagePopIn {
+            from { opacity: 0; transform: translateY(15px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .message.incoming { background-color: var(--bubble-incoming); align-self: flex-start; border-top-left-radius: 2px; border-left: 4px solid var(--accent-color); }
+        .message.outgoing { background-color: var(--bubble-outgoing); align-self: flex-end; border-top-right-radius: 2px; border-right: 4px solid var(--primary-color); }
+
+        .message img, .message video { max-width: 100%; border-radius: 8px; margin-bottom: 6px; cursor: pointer; display: block; border: 1px solid rgba(245, 158, 11, 0.3); background: #000; transition: transform 0.2s; }
+        .message img:hover, .message video:hover { transform: scale(1.02); }
+        
+        .view-once-bubble-card { background: rgba(15, 23, 42, 0.15); border: 1px dashed var(--accent-color); padding: 8px; border-radius: 8px; margin-bottom: 5px; text-align: center; }
+        .dark-theme .view-once-bubble-card { background: rgba(255, 255, 255, 0.05); }
+
+        .doc-preview-box { background: rgba(0,0,0,0.05); padding: 10px; border-radius: 8px; border: 1px solid var(--accent-color); margin-bottom: 5px; display: flex; align-items: center; gap: 10px; }
+        .message .time { font-size: 9px; color: var(--text-muted); text-align: right; margin-top: 4px; display: flex; justify-content: flex-end; gap: 5px; align-items: center; }
+        .msg-delete-btn { background: none; border: none; color: #ef4444; font-size: 10px; cursor: pointer; display: none; transition: transform 0.2s; }
+        .msg-delete-btn:hover { transform: scale(1.2); }
+        .message:hover .msg-delete-btn { display: inline-block; }
+        .msg-reply-btn { background: none; border: none; color: var(--accent-color); font-size: 10px; cursor: pointer; display: none; margin-right: 5px; transition: transform 0.2s; }
+        .msg-reply-btn:hover { transform: scale(1.2); }
+        .message:hover .msg-reply-btn { display: inline-block; }
+
+        .quoted-box { background: rgba(0,0,0,0.08); border-left: 3px solid var(--accent-color); padding: 4px 8px; border-radius: 4px; font-size: 12px; margin-bottom: 6px; color: var(--text-muted); }
+        #activeReplyContainer { padding: 6px 12px; background: var(--sidebar-bg); border-top: 1px solid #1e293b; display: none; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-main); animation: slideUpReply 0.2s ease-out; }
+        @keyframes slideUpReply {
+            from { transform: translateY(10px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .chat-input-area { padding: 10px 16px; background-color: var(--sidebar-bg); display: flex; align-items: center; gap: 8px; border-top: 1px solid #1e293b; position: relative; }
+        .tool-btn { background: none; border: none; font-size: 18px; color: var(--text-muted); cursor: pointer; transition: color 0.2s, transform 0.2s; }
+        .tool-btn:hover { color: var(--accent-color); transform: scale(1.15); }
+        .tool-btn.recording { color: #ef4444; animation: pulseRecord 1s infinite alternate; }
+        @keyframes pulseRecord {
+            from { transform: scale(1); }
+            to { transform: scale(1.25); }
+        }
+
+        .chat-input-area input[type="text"] { flex: 1; padding: 10px 16px; border: 1px solid #334155; border-radius: 20px; outline: none; font-size: 14px; background-color: var(--bg-chat); color: var(--text-main); transition: border-color 0.2s, box-shadow 0.2s; }
+        .chat-input-area input[type="text"]:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+        }
+        .send-btn { background-color: var(--primary-color); color: white; border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: flex; justify-content: center; align-items: center; font-size: 15px; transition: transform 0.2s, filter 0.2s; }
+        .send-btn:hover { transform: scale(1.1); filter: brightness(1.2); }
+        .send-btn:active { transform: scale(0.92); }
+
+        #emojiBox { position: absolute; bottom: 70px; left: 15px; background: var(--sidebar-bg); border: 1px solid #334155; border-radius: 8px; padding: 10px; display: none; gap: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 50; animation: scaleUpModal 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-origin: bottom left; }
+        #emojiBox span { font-size: 20px; cursor: pointer; transition: transform 0.2s; display: inline-block; }
+        #emojiBox span:hover { transform: scale(1.3); }
+        #typingIndicator { font-size: 11px; color: var(--accent-color); font-style: italic; padding: 0 16px 5px 16px; display: none; background: var(--bg-chat); animation: fadeInIndicator 0.2s ease; }
+        @keyframes fadeInIndicator {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Nyongeza ya Mandhari na Vitufe vya Lugha */
+        .language-card-container { display: flex; flex-direction: column; gap: 8px; margin-top: 15px; }
+        .lang-option-btn {
+            background: var(--bg-chat); color: var(--text-main); border: 1px solid var(--dropdown-border);
+            padding: 10px 14px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+            cursor: pointer; font-weight: 500; font-size: 13px; transition: all 0.2s;
+        }
+        .lang-option-btn:hover { background: var(--dropdown-hover); border-color: var(--accent-color); }
+        .lang-option-btn.active-lang { border-color: var(--accent-color); background: rgba(245, 158, 11, 0.1); color: var(--accent-color); }
+    </style>
+</head>
+<body class="dark-theme">
+
+    <div id="toastNotification">Ujumbe hapa</div>
+    
+    <div id="uploadingOverlay">
+        <span>⏳ Inapakia faili kwenye mfumo wa Byao...</span>
+    </div>
+
+    <!-- Kamera Halisi -->
+    <div id="cameraModal">
+        <video id="cameraStream" autoplay playsinline></video>
+        <canvas id="cameraCanvas" style="display:none;"></canvas>
+        <div style="margin-top: 20px; display: flex; gap: 15px; width: 100%; max-width: 450px; justify-content: center;">
+            <button class="action-btn" onclick="takeSnapshot()" style="background: var(--accent-color); color:var(--primary-color);">Piga Picha 📸</button>
+            <button class="action-btn" onclick="closeCamera()" style="background: #ef4444;">Funga ✕</button>
+        </div>
+    </div>
+
+    <!-- Fomu ya Wasifu -->
+    <div id="profileModal" class="custom-modal">
+        <div class="modal-card">
+            <button class="close-modal-x" onclick="closeModal('profileModal')">✕</button>
+            <h2>⚙️ Wasifu Wako (Byao)</h2>
+            <p>Badilisha taarifa na hali yako ya mtandao kwa urahisi.</p>
+            <input type="text" id="regName" placeholder="Andika Jina lako kamili..." required>
+            <input type="text" id="regPhone" placeholder="Namba ya Simu (+255...)" required>
+            <input type="text" id="regStatus" placeholder="Hali yako (Mf: Niko kazini)...">
+            <button class="action-btn" onclick="saveProfile()" style="width: 100%;">Hifadhi Wasifu 🚀</button>
+        </div>
+    </div>
+
+    <!-- Ongeza Rafiki Mpya -->
+    <div id="addContactModal" class="custom-modal">
+        <div class="modal-card">
+            <button class="close-modal-x" onclick="closeModal('addContactModal')">✕</button>
+            <h3>👥 Ongeza Rafiki Mpya</h3>
+            <p>Weka taarifa za rafiki yako ili uanze kuwasiliana naye.</p>
+            <input type="text" id="friendName" placeholder="Jina la Rafiki...">
+            <input type="text" id="friendPhone" placeholder="Namba ya Simu...">
+          
+            <div class="modal-btns">
+                <button class="secondary" onclick="closeModal('addContactModal')">Ghairi</button>
+                <button class="action-btn" onclick="saveNewFriend()">Ongeza Sasa</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Wi-Fi Direct / Local P2P Connection Modal -->
+    <div id="wifiDirectModal" class="custom-modal">
+        <div class="modal-card">
+            <button class="close-modal-x" onclick="closeModal('wifiDirectModal')">✕</button>
+            <h3>📡 Wi-Fi Direct / Hotspot P2P</h3>
+            <p>Unganisha vifaa vilivyo karibu bila intaneti kupitia WebRTC au Local Broadcast.</p>
+            <div id="wifiDirectStatus" style="font-size: 12px; color: var(--accent-color); margin-bottom: 15px; font-weight: bold;">Hali: Hali ya kusubiri muunganisho wa karibu...</div>
+            <div class="modal-btns" style="flex-direction: column; gap: 8px;">
+                <button class="action-btn" onclick="initWiFiDirectHost()" style="background:var(--accent-color); color:var(--primary-color);">Fungua Host (Server ya Ndani)</button>
+                <button class="action-btn" onclick="initWiFiDirectClient()">Unganisha na Host (Client)</button>
+                <button class="secondary" onclick="closeModal('wifiDirectModal')">Funga</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat Lock PIN -->
+    <div id="lockModal" class="custom-modal">
+        <div class="modal-card">
+            <button class="close-modal-x" onclick="closeModal('lockModal')">✕</button>
+            <h3>🔒 Weka PIN ya Usalama</h3>
+            <p>Weka nambari za siri kulinda mazungumzo yako.</p>
+            <input type="password" id="lockPinInput" placeholder="Weka namba za siri..." maxlength="6">
+            <button class="action-btn" onclick="setChatLock()" style="width: 100%;">Weka PIN Hii</button>
+        </div>
+    </div>
+
+    <!-- Unlock PIN -->
+    <div id="unlockModal" class="custom-modal">
+        <div class="modal-card">
+            <h3>🔐 Ingiza PIN ya Kulinda</h3>
+            <p>Mazungumzo haya yamefungwa. Weka PIN yako.</p>
+            <input type="password" id="unlockPinInput" placeholder="Weka PIN..." maxlength="6">
+            <button class="action-btn" onclick="verifyChatLock()" style="width: 100%;">Fungua Sasa</button>
+        </div>
+    </div>
+
+    <!-- Modal ya Simu -->
+    <div id="callModal" class="custom-modal">
+        <div class="modal-card">
+            <button class="close-modal-x" onclick="endCall()">✕</button>
+            <h3 id="callTitle">Inapiga Simu...</h3>
+            <p id="callStatusText" style="text-align: center; margin: 15px 0;">Inaita...</p>
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <button id="speakerBtn" class="action-btn" style="background: #334155; color: white;" onclick="toggleSpeaker()">🔊 Spika: IMEZIMWA</button>
+            </div>
+            <button class="action-btn" style="background: #ef4444; width: 100%;" onclick="endCall()">Kata Simu</button>
+        </div>
+    </div>
+
+    <!-- Modal ya Lugha -->
+    <div id="languageModal" class="custom-modal">
+        <div class="modal-card">
+            <button class="close-modal-x" onclick="closeLanguageModal()">&times;</button>
+            <h3>🌍 Chagua Lugha / Select Language</h3>
+            <p>Chagua lugha unayotaka itumike kwenye mfumo mzima wa Chat Africa:</p>
+            
+            <div class="language-card-container">
+                <button class="lang-option-btn active-lang" onclick="changeLanguage('sw')">
+                    <span>🇹🇿 Kiswahili</span>
+                    <small>Imetumika</small>
+                </button>
+                <button class="lang-option-btn" onclick="changeLanguage('en')">
+                    <span>🇬🇧 English</span>
+                </button>
+                <button class="lang-option-btn" onclick="changeLanguage('fr')">
+                    <span>🇫🇷 Français</span>
+                </button>
+                <button class="lang-option-btn" onclick="changeLanguage('ar')">
+                    <span>🇸🇦 العربية</span>
+                </button>
+                <button class="lang-option-btn" onclick="changeLanguage('pt')">
+                    <span>🇵🇹 Português</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <div class="sidebar" id="appSidebar">
+            <div class="my-profile-banner" onclick="openProfileModal()" title="Bofya kubadilisha wasifu wako">
+                <div class="my-profile-avatar" id="sidebarOwnerAvatar">B</div>
+                <div class="my-profile-info">
+                    <h4 id="sidebarOwnerName">Byaombe Mwamedi</h4>
+                    <p id="sidebarOwnerStatus">Mtandaoni • Byao Mobile</p>
+                </div>
+            </div>
+
+            <div class="sidebar-nav-tabs">
+                <div class="sidebar-tab active" id="tabChats" onclick="switchSidebarTab('chats')">MAZUNGUMZO</div>
+                <div class="sidebar-tab" id="tabContacts" onclick="switchSidebarTab('contacts')">ORODHA YA MARAFIKI</div>
+            </div>
+
+            <div class="search-box-sidebar">
+                <input type="text" id="searchInput" placeholder="Tafuta jina au ujumbe..." onkeyup="searchMessages()">
+                <button class="add-group-btn" title="Ongeza Rafiki Mpya" onclick="openModal('addContactModal')">+</button>
+            </div>
+
+            <div class="chat-list" id="chatListContainer"></div>
+
+            <div style="padding: 10px 14px; border-top: 1px solid #1e293b;">
+                <button onclick="openLanguageModal()" style="width: 100%; background: none; border: 1px solid var(--accent-color); color: var(--text-main); padding: 8px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 500; font-size: 13px;">
+                    <span style="font-size: 16px;">🌐</span> Badili Lugha (Languages)
+                </button>
+            </div>
+
+            <div class="logo-container" style="display: flex; align-items: center; gap: 12px; background: #0a0a0a; padding: 12px 15px; border-top: 1px solid #1e293b;">
+                <svg width="40" height="40" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="50" r="48" fill="#111111" stroke="#d4af37" stroke-width="3"/>
+                    <path d="M 68 32 C 60 25, 40 25, 32 38 C 25 50, 28 72, 45 75 C 55 77, 65 70, 68 62" fill="none" stroke="#d4af37" stroke-width="7" stroke-linecap="round"/>
+                    <path d="M 40 55 L 60 55 L 50 30 Z" fill="none" stroke="#d4af37" stroke-width="5" stroke-linejoin="round"/>
+                    <circle cx="50" cy="75" r="3" fill="#d4af37"/>
+                </svg>
+                <div>
+                    <h3 style="color: #d4af37; margin: 0; font-family: sans-serif; font-size: 14px; font-weight: bold;">CHAT AFRICA</h3>
+                    <p style="color: #888888; margin: 2px 0 0 0; font-size: 10px; letter-spacing: 1px;">BYAO MOBILE SOLUTIONS</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Chat -->
+        <div class="chat-main" onclick="handleChatAreaClick(event)">
+            <div class="chat-header">
+                <div class="header-user-info">
+                    <button class="mobile-menu-toggle" onclick="toggleMobileSidebar(); event.stopPropagation();" title="Fungua Orodha">☰</button>
+                    <div class="avatar" id="headerAvatar">B</div>
+                    <div class="header-info">
+                        <h2 id="headerName">Chat Africa</h2>
+                        <p id="networkStatusText">Byao Mobile Solutions • Mtandaoni</p>
+                    </div>
+                </div>
+
+                <div class="header-actions">
+                    <span title="Tuma SMS ya Mwaliko" onclick="openSmsApp(); event.stopPropagation();">💬</span>
+                    <span title="Wi-Fi Direct / P2P" onclick="openModal('wifiDirectModal'); event.stopPropagation();">📡</span>
+                    <span title="Piga Simu ya Sauti" onclick="startCall('audio'); event.stopPropagation();">📞</span>
+                    <span title="Piga Simu ya Video" onclick="startCall('video'); event.stopPropagation();">📹</span>
+                    <span title="Badili Mwanga" onclick="toggleTheme(); event.stopPropagation();">🌙</span>
+                    <span title="Menyu Kuu" onclick="toggleMenuDropdown(); event.stopPropagation();" style="font-weight: bold; font-size: 18px;">⋮</span>
+                    
+                    <div id="menuDropdown">
+                        <button onclick="switchSidebarTab('contacts'); toggleMenuDropdown(); toggleMobileSidebar();">📋 Orodha ya Marafiki</button>
+                        <button onclick="openModal('wifiDirectModal'); toggleMenuDropdown();">📡 Wi-Fi Direct (Nje ya Mtandao)</button>
+                        <button onclick="openModal('addContactModal'); toggleMenuDropdown();">➕ Ongeza Rafiki Mpya</button>
+                        <button onclick="openProfileModal(); toggleMenuDropdown();">👤 Badili Wasifu Wangu</button>
+                        <button onclick="shareLocation(); toggleMenuDropdown();">📍 Shiriki Eneo Langu</button>
+                        <button onclick="openModal('lockModal'); toggleMenuDropdown();">🔒 Funga Chat kwa PIN</button>
+                        <button onclick="executeClearMessages(); toggleMenuDropdown();">🗑️ Futa Mazungumzo</button>
+                    </div>
+                </div>
+            </div>
+
+            <div style="background: linear-gradient(135deg, #f59e0b, #d4af37); padding: 8px; text-align: center; border-radius: 6px; margin: 8px 12px; color: #0f172a; font-size: 11px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                🚀 Tangaza biashara yako Kupitia sisi
+            </div>
+           
+            <div class="chat-messages" id="messageBox"></div>
+
+            <div id="typingIndicator">Anandika ujumbe...</div>
+
+            <div id="activeReplyContainer">
+                <span id="replyPreviewText">Unajibu ujumbe fulani...</span>
+                <button style="background:none; border:none; color:#ef4444; font-weight:bold; cursor:pointer;" onclick="cancelReply()">✕</button>
+            </div>
+
+            <div id="emojiBox">
+                <span onclick="addEmoji('😊')">😊</span>
+                <span onclick="addEmoji('🔥')">🔥</span>
+                <span onclick="addEmoji('🌍')">🌍</span>
+                <span onclick="addEmoji('👍')">👍</span>
+                <span onclick="addEmoji('❤️')">❤️</span>
+                <span onclick="addEmoji('🚀')">🚀</span>
+            </div>
+
+            <div class="chat-input-area">
+                <button class="tool-btn" title="Weka Emoji" onclick="toggleEmojiBox(); event.stopPropagation();">😊</button>
+                <button class="tool-btn" title="Pakia Faili" onclick="document.getElementById('fileInput').click(); event.stopPropagation();">📎</button>
+                <input type="file" id="fileInput" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt" style="display: none;" onchange="handleFileSelected(event)">
+                
+                <button class="tool-btn" title="Kamera" onclick="openCamera(); event.stopPropagation();">📷</button>
+                <button class="tool-btn" id="micBtn" title="Sauti" onclick="toggleVoiceRecording(); event.stopPropagation();">🎤</button>
+                
+                <input type="text" id="messageInput" placeholder="Andika ujumbe wako hapa..." oninput="triggerTyping()" onclick="event.stopPropagation()">
+                
+                <button class="send-btn" onclick="addNewMessage(); event.stopPropagation();" id="btn-tuma">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://cgutzfukhnyjerpgvswh.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_c4QtgKdQ9etd2-otO3KIyQ_Bt3B6Dx1';
+        const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let currentUser = { name: "Byaombe Mwamedi", phone: "+255 700 000 000", status: "Mtandaoni • Vio Mobile" };
+        let contactsList = [];
+        let currentActiveChat = "Chat Africa - Jumuiya";
+        let currentSidebarTab = 'chats'; 
+        let mediaRecorder;
+        let audioChunks = [];
+        let isRecording = false;
+        let videoStream = null;
+        let activeReplyingTo = null;
+        let chatPinCode = localStorage.getItem('byao_chat_pin') || null;
+        let isSpeakerOn = false;
+
+        function getPersistentDeviceUUID() {
+            let deviceId = localStorage.getItem('byao_persistent_uuid');
+            if (!deviceId) {
+                deviceId = 'user_' + Math.random().toString(36).substring(2) + Date.now().toString(36);
+                localStorage.setItem('byao_persistent_uuid', deviceId);
+            }
+            return deviceId;
+        }
+
+        window.onload = function() {
+            const savedUser = localStorage.getItem('byao_chat_user');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                updateOwnerProfileUI();
+                if (chatPinCode) {
+                    document.getElementById('unlockModal').style.display = 'flex';
+                }
+                loadStoredContacts();
+                loadStoredMessages();
+            } else {
+                document.getElementById('profileModal').style.display = 'flex';
+            }
+            
+            updateOnlineStatus();
+            setInterval(updateOnlineStatus, 30000);
+            setupSupabaseRealtime();
+        };
+
+        function getAccountKey(baseName) {
+            const identifier = getPersistentDeviceUUID();
+            return `byao_${baseName}_${identifier}`;
+        }
+
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('appSidebar');
+            sidebar.classList.toggle('mobile-open');
+        }
+
+        function handleChatAreaClick(event) {
+            if (window.innerWidth < 768) {
+                const sidebar = document.getElementById('appSidebar');
+                if (sidebar.classList.contains('mobile-open')) {
+                    sidebar.classList.remove('mobile-open');
+                }
+            }
+            const emojiBox = document.getElementById('emojiBox');
+            if (emojiBox) emojiBox.style.display = 'none';
+        }
+
+        function saveProfile() {
+            const name = document.getElementById('regName').value.trim();
+            const phone = document.getElementById('regPhone').value.trim();
+            const status = document.getElementById('regStatus').value.trim();
+            
+            if(name !== "" && phone !== "") {
+                currentUser = { name, phone, status: status || "Mtandaoni • Vio Mobile" };
+                localStorage.setItem('byao_chat_user', JSON.stringify(currentUser));
+                updateOwnerProfileUI();
+                closeModal('profileModal');
+                showToast("Wasifu wako umehifadhiwa kikamilifu!");
+                loadStoredContacts();
+                loadStoredMessages();
+            } else {
+                showToast("Tafadhali jaza Jina na Namba ya Simu!");
+            }
+        }
+
+        function saveNewFriend() {
+            const name = document.getElementById('friendName').value.trim();
+            const phone = document.getElementById('friendPhone').value.trim();
+            if (name !== "" && phone !== "") {
+                contactsList.push({ name, phone });
+                localStorage.setItem(getAccountKey('contacts'), JSON.stringify(contactsList));
+                switchSidebarTab('chats');
+                document.getElementById('friendName').value = '';
+                document.getElementById('friendPhone').value = '';
+                closeModal('addContactModal');
+                showToast(`Rafiki ${name} ameongezwa kikamilifu!`);
+                switchChat(name, phone);
+            } else {
+                showToast("Jaza jina na namba ya simu ya rafiki!");
+            }
+        }
+
+        function loadStoredContacts() {
+            const stored = localStorage.getItem(getAccountKey('contacts'));
+            if (stored) {
+                contactsList = JSON.parse(stored);
+            } else {
+                contactsList = [
+                    { name: "ABEA RAJABU", phone: "+255 712 345 678" },
+                    { name: "Abigail rehema", phone: "+255 783 456 789" },
+                    { name: "AMISI BASHONGOMA", phone: "+255 714 567 890" },
+                    { name: "Arthashasta Nyakanda", phone: "+255 765 678 901" },
+                    { name: "BABA ANGEL", phone: "+255 754 111 222" }
+                ];
+                localStorage.setItem(getAccountKey('contacts'), JSON.stringify(contactsList));
+            }
+            renderContactsList();
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toastNotification');
+            toast.innerText = message;
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 3000);
+        }
+
+        function updateOwnerProfileUI() {
+            document.getElementById('sidebarOwnerName').innerText = currentUser.name;
+            document.getElementById('sidebarOwnerStatus').innerText = currentUser.status || "Mtandaoni";
+            document.getElementById('sidebarOwnerAvatar').innerText = currentUser.name.charAt(0).toUpperCase();
+            
+            document.getElementById('regName').value = currentUser.name;
+            document.getElementById('regPhone').value = currentUser.phone || '';
+            document.getElementById('regStatus').value = currentUser.status || '';
+        }
+
+        function openProfileModal() { document.getElementById('profileModal').style.display = 'flex'; }
+        function openModal(modalId) { document.getElementById(modalId).style.display = 'flex'; }
+        function closeModal(modalId) { document.getElementById(modalId).style.display = 'none'; }
+        
+        function toggleMenuDropdown() {
+            const dropdown = document.getElementById('menuDropdown');
+            dropdown.style.display = dropdown.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        window.onclick = function(event) {
+            if (!event.target.matches('.header-actions span') && !event.target.matches('.mobile-menu-toggle')) {
+                const dropdown = document.getElementById('menuDropdown');
+                if (dropdown && dropdown.style.display === 'flex') {
+                    dropdown.style.display = 'none';
+                }
+            }
+        }
+
+        function setChatLock() {
+            const pin = document.getElementById('lockPinInput').value.trim();
+            if(pin.length < 4) { showToast("PIN iwe na tarakimu angalau 4!"); return; }
+            localStorage.setItem('byao_chat_pin', pin);
+            chatPinCode = pin;
+            closeModal('lockModal');
+            showToast("Ulinzi wa PIN umewekwa!");
+        }
+
+        function verifyChatLock() {
+            const inputPin = document.getElementById('unlockPinInput').value.trim();
+            if(inputPin === chatPinCode) {
+                document.getElementById('unlockModal').style.display = 'none';
+                showToast("Chat imefunguliwa salama!");
+            } else {
+                showToast("PIN si sahihi, jaribu tena.");
+            }
+        }
+
+        function updateOnlineStatus() {
+            const statusEl = document.getElementById('networkStatusText');
+            if (navigator.onLine) {
+                statusEl.innerText = currentUser.status ? `${currentUser.status} • Mtandaoni` : "Byao Mobile Solutions • Mtandaoni";
+            } else {
+                statusEl.innerText = "Huko Nje Ya Mtandao (Offline - Wi-Fi Direct Ready)";
+            }
+        }
+
+        function initWiFiDirectHost() {
+            const statusEl = document.getElementById('wifiDirectStatus');
+            statusEl.innerText = "Hali: Inafanya kazi kama Host (Broadcast Channel Active). Vifaa vingine vinaweza kuunganishwa.";
+            showToast("Wi-Fi Direct Host imefunguliwa kwa mafanikio!");
+            
+            const p2pChannel = new BroadcastChannel('byao_wifi_direct_p2p');
+            p2pChannel.onmessage = (event) => {
+                const incomingMsg = event.data;
+                saveMessageToStorage(incomingMsg);
+                if (incomingMsg.chat === currentActiveChat) {
+                    appendMessageToDOM(incomingMsg);
+                }
+                showToast(`Ujumbe mpya wa Wi-Fi Direct kutoka ${incomingMsg.sender}`);
+            };
+            window.byoP2PChannel = p2pChannel;
+        }
+
+        function initWiFiDirectClient() {
+            const statusEl = document.getElementById('wifiDirectStatus');
+            statusEl.innerText = "Hali: Imeunganishwa na Host ya karibu (Client Connected via P2P).";
+            showToast("Umeunganishwa na Wi-Fi Direct ya karibu!");
+            
+            const p2pChannel = new BroadcastChannel('byao_wifi_direct_p2p');
+            p2pChannel.onmessage = (event) => {
+                const incomingMsg = event.data;
+                saveMessageToStorage(incomingMsg);
+                if (incomingMsg.chat === currentActiveChat) {
+                    appendMessageToDOM(incomingMsg);
+                }
+            };
+            window.byoP2PChannel = p2pChannel;
+        }
+
+        function sendViaWiFiDirectIfNeeded(msgObj) {
+            if (window.byoP2PChannel) {
+                window.byoP2PChannel.postMessage(msgObj);
+            }
+        }
+
+        function switchSidebarTab(tabName) {
+            currentSidebarTab = tabName;
+            const tabChats = document.getElementById('tabChats');
+            const tabContacts = document.getElementById('tabContacts');
+            if (tabChats && tabContacts) {
+                tabChats.classList.toggle('active', tabName === 'chats');
+                tabContacts.classList.toggle('active', tabName === 'contacts');
+            }
+            renderContactsList();
+        }
+
+        function renderContactsList() {
+            const container = document.getElementById('chatListContainer');
+            let html = '';
+
+            html += `
+                <div class="chat-item ${currentActiveChat === 'Chat Africa - Jumuiya' ? 'active' : ''}" onclick="switchChat('Chat Africa - Jumuiya', 'Jumuiya Kuu'); toggleMobileSidebar();">
+                    <div class="avatar" style="width:38px; height:38px; font-size:15px;">🌍</div>
+                    <div style="flex:1; min-width:0;">
+                        <h4 style="font-size: 13px; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Chat Africa - Jumuiya</h4>
+                        <p style="font-size: 11px; color: var(--text-muted);">Jumuiya kuu ya ujumbe</p>
+                    </div>
+                </div>`;
+
+            contactsList.forEach((c) => {
+                let isSelected = currentActiveChat === c.name;
+                html += `
+                <div class="chat-item ${isSelected ? 'active' : ''}" onclick="switchChat('${c.name}', '${c.phone}'); toggleMobileSidebar();">
+                    <div class="avatar" style="width:38px; height:38px; font-size:15px; background:var(--primary-color); color:var(--accent-color);">${c.name.charAt(0).toUpperCase()}</div>
+                    <div style="flex:1; min-width:0;">
+                        <h4 style="font-size: 13px; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${c.name}</h4>
+                        <p style="font-size: 11px; color: var(--text-muted);">${c.phone}</p>
+                    </div>
+                </div>`;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function switchChat(name, subtitle) {
+            currentActiveChat = name;
+            document.getElementById('headerName').innerText = name;
+            document.getElementById('networkStatusText').innerText = subtitle;
+            document.getElementById('headerAvatar').innerText = name.charAt(0).toUpperCase();
+            loadStoredMessages();
+            renderContactsList();
+        }
+
+        async function openCamera() {
+            const modal = document.getElementById('cameraModal');
+            const video = document.getElementById('cameraStream');
+            modal.style.display = 'flex';
+            try {
+                videoStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: { ideal: 'environment' } }, 
+                    audio: false 
+                });
+                video.srcObject = videoStream;
+            } catch (err) {
+                try {
+                    videoStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                    video.srcObject = videoStream;
+                } catch (e) {
+                    showToast("Kamera haipatikani au imezuiwa.");
+                    modal.style.display = 'none';
+                }
+            }
+        }
+
+        function closeCamera() {
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+            }
+            document.getElementById('cameraModal').style.display = 'none';
+        }
+
+        function takeSnapshot() {
+            const video = document.getElementById('cameraStream');
+            const canvas = document.getElementById('cameraCanvas');
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/png');
+            closeCamera();
+
+            const now = new Date();
+            const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const messageObj = { id: Date.now(), sender: currentUser.name, chat: currentActiveChat, type: 'image', content: dataUrl, time: timeString, replyTo: activeReplyingTo };
+            appendMessageToDOM(messageObj);
+            sendToSupabaseCloud(messageObj);
+            sendViaWiFiDirectIfNeeded(messageObj);
+            cancelReply();
+            showToast("Picha imepigwa na kutumwa!");
+        }
+
+        function handleFileSelected(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const overlay = document.getElementById('uploadingOverlay');
+            overlay.style.display = 'flex';
+
+            setTimeout(() => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const now = new Date();
+                    const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    let type = 'file';
+                    if (file.type.startsWith('image/')) type = 'image';
+                    else if (file.type.startsWith('video/')) type = 'video';
+                    else if (file.type.startsWith('audio/')) type = 'music';
+                    else if (file.type.includes('pdf') || file.name.endsWith('.doc') || file.name.endsWith('.docx')) type = 'document';
+
+                    const messageObj = { 
+                        id: Date.now(), 
+                        sender: currentUser.name,
+                        chat: currentActiveChat,
+                        type: type, 
+                        content: e.target.result, 
+                        fileName: file.name,
+                        fileSize: (file.size / 1024).toFixed(1) + ' KB',
+                        time: timeString,
+                        replyTo: activeReplyingTo
+                    };
+
+                    appendMessageToDOM(messageObj);
+                    sendToSupabaseCloud(messageObj);
+                    sendViaWiFiDirectIfNeeded(messageObj);
+                    overlay.style.display = 'none';
+                    cancelReply();
+                    showToast("Faili limetumwa!");
+                }
+                reader.readAsDataURL(file);
+            }, 1000);
+        }
+
+        function startCall(type) {
+            isSpeakerOn = false;
+            document.getElementById('speakerBtn').innerText = "🔊 Spika: IMEZIMWA";
+            document.getElementById('speakerBtn').style.background = "#334155";
+            document.getElementById('callTitle').innerText = type === 'audio' ? `📞 Simu ya Sauti - ${currentActiveChat}` : `📹 Simu ya Video - ${currentActiveChat}`;
+            document.getElementById('callStatusText').innerText = `Inaita ${currentActiveChat}...`;
+            openModal('callModal');
+        }
+
+        function toggleSpeaker() {
+            isSpeakerOn = !isSpeakerOn;
+            const btn = document.getElementById('speakerBtn');
+            if (isSpeakerOn) {
+                btn.innerText = "🔊 Spika: IMEWASHWA";
+                btn.style.background = "var(--accent-color)";
+                btn.style.color = "var(--primary-color)";
+                showToast("Sauti imehamishiwa kwenye kipaza sauti cha nje (Speaker)");
+            } else {
+                btn.innerText = "🔊 Spika: IMEZIMWA";
+                btn.style.background = "#334155";
+                btn.style.color = "white";
+                showToast("Sauti imerejeshwa kwenye sikio la simu");
+            }
+        }
+
+        function endCall() { closeModal('callModal'); }
+
+        async function toggleVoiceRecording() {
+            const micBtn = document.getElementById('micBtn');
+            if (!isRecording) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+                    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                    mediaRecorder.onstop = () => {
+                        const audioBlob = new Blob(audioChunks, { type: 'audio/mp3' });
+                        const audioUrl = URL.createObjectURL(audioBlob);
+                        const now = new Date();
+                        const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        const messageObj = { id: Date.now(), sender: currentUser.name, chat: currentActiveChat, type: 'voice', content: audioUrl, time: timeString, replyTo: activeReplyingTo };
+                        appendMessageToDOM(messageObj);
+                        sendToSupabaseCloud(messageObj);
+                        sendViaWiFiDirectIfNeeded(messageObj);
+                        cancelReply();
+                    };
+                    mediaRecorder.start();
+                    isRecording = true;
+                    micBtn.classList.add('recording');
+                    showToast("Inasajili sauti...");
+                } catch (err) {
+                    showToast("Ruhusa ya maiki imekataliwa.");
+                }
+            } else {
+                mediaRecorder.stop();
+                isRecording = false;
+                micBtn.classList.remove('recording');
+                showToast("Sauti imetumwa.");
+            }
+        }
+
+        function shareLocation() {
+            addNewMessageText("📍 Eneo Langu: Dar es Salaam, Tanzania");
+        }
+
+        function triggerReply(id, textSnippet) {
+            activeReplyingTo = textSnippet;
+            document.getElementById('replyPreviewText').innerText = `Unajibu: "${textSnippet.substring(0, 30)}..."`;
+            document.getElementById('activeReplyContainer').style.display = 'flex';
+            document.getElementById('messageInput').focus();
+        }
+
+        function cancelReply() {
+            activeReplyingTo = null;
+            document.getElementById('activeReplyContainer').style.display = 'none';
+        }
+
+        function addNewMessageText(txt) {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const messageObj = { id: Date.now(), sender: currentUser.name, chat: currentActiveChat, type: 'text', content: txt, time: timeString, replyTo: activeReplyingTo };
+            appendMessageToDOM(messageObj);
+            sendToSupabaseCloud(messageObj);
+            sendViaWiFiDirectIfNeeded(messageObj);
+            cancelReply();
+        }
+
+        function addNewMessage() {
+            const inputField = document.getElementById('messageInput');
+            const text = inputField.value.trim();
+            if (text !== "") {
+                addNewMessageText(text);
+                inputField.value = "";
+            }
+        }
+
+        async function sendToSupabaseCloud(msgObj) {
+            saveMessageToStorage(msgObj);
+            try {
+                await _supabase.from('chat_messages').insert([{ 
+                    msg_id: msgObj.id,
+                    sender: msgObj.sender,
+                    chat_room: msgObj.chat,
+                    msg_type: msgObj.type,
+                    content: msgObj.content,
+                    file_name: msgObj.fileName || null,
+                    file_size: msgObj.fileSize || null,
+                    time_str: msgObj.time,
+                    reply_to: msgObj.replyTo || null
+                }]);
+            } catch (err) {
+                console.error("Cloud sync skipped or offline:", err);
+            }
+        }
+
+        async function setupSupabaseRealtime() {
+            _supabase.channel('public:chat_messages')
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, payload => {
+                    const newMsg = payload.new;
+                    const formattedMsg = {
+                        id: newMsg.msg_id,
+                        sender: newMsg.sender,
+                        chat: newMsg.chat_room,
+                        type: newMsg.msg_type,
+                        content: newMsg.content,
+                        fileName: newMsg.file_name,
+                        fileSize: newMsg.file_size,
+                        time: newMsg.time_str,
+                        replyTo: newMsg.reply_to
+                    };
+                    saveMessageToStorage(formattedMsg);
+                    if (formattedMsg.chat === currentActiveChat) {
+                        appendMessageToDOM(formattedMsg);
+                    }
+                })
+                .subscribe();
+
+            fetchMessagesFromCloud();
+        }
+
+        async function fetchMessagesFromCloud() {
+            try {
+                let { data, error } = await _supabase.from('chat_messages').select('*').order('created_at', { ascending: true }).limit(100);
+                if (!error && data && data.length > 0) {
+                    let existingMsgs = JSON.parse(localStorage.getItem(getAccountKey('msgs'))) || [];
+                    data.forEach(m => {
+                        const mapped = {
+                            id: m.msg_id,
+                            sender: m.sender,
+                            chat: m.chat_room,
+                            type: m.msg_type,
+                            content: m.content,
+                            fileName: m.file_name,
+                            fileSize: m.file_size,
+                            time: m.time_str,
+                            replyTo: m.reply_to
+                        };
+                        if (!existingMsgs.some(existing => existing.id === mapped.id)) {
+                            existingMsgs.push(mapped);
+                        }
+                    });
+                    localStorage.setItem(getAccountKey('msgs'), JSON.stringify(existingMsgs));
+                    loadStoredMessages();
+                }
+            } catch (err) {
+                console.error("Cloud fetch offline error:", err);
+            }
+        }
+
+        function appendMessageToDOM(msg) {
+            if (msg.chat !== currentActiveChat) return;
+            if (document.getElementById(`msg-${msg.id}`)) return;
+
+            const messageBox = document.getElementById('messageBox');
+            const newMessage = document.createElement('div');
+            const isOutgoing = msg.sender === currentUser.name;
+            newMessage.classList.add('message', isOutgoing ? 'outgoing' : 'incoming');
+            newMessage.id = `msg-${msg.id}`;
+            
+            let innerHTML = '';
+            if (!isOutgoing) {
+                innerHTML += `<div style="font-size:10px; font-weight:bold; color:var(--accent-color); margin-bottom:3px;">${msg.sender}</div>`;
+            }
+
+            if (msg.replyTo) {
+                innerHTML += `<div class="quoted-box">↩ ${msg.replyTo}</div>`;
+            }
+
+            if (msg.type === 'text') {
+                innerHTML += `${msg.content}`;
+            } else if (msg.type === 'image') {
+                innerHTML += `
+                    <div class="view-once-bubble-card">
+                        <img src="${msg.content}" alt="Picha" onclick="openViewOnceModal(this.src)">
+                        <div style="font-size:11px; color:var(--accent-color); font-weight:600; margin-top:4px;">📷 Bofya kutazama</div>
+                    </div>`;
+            } else if (msg.type === 'video') {
+                innerHTML += `<video controls src="${msg.content}"></video>`;
+            } else if (msg.type === 'voice') {
+                innerHTML += `<audio controls src="${msg.content}" style="width: 100%; height: 35px;"></audio>`;
+            } else if (msg.type === 'music') {
+                innerHTML += `
+                    <div class="doc-preview-box" style="border-color: #3b82f6;">
+                        <span style="font-size: 24px;">🎵</span>
+                        <div>
+                            <b>${msg.fileName || 'Audio.mp3'}</b><br>
+                            <audio controls src="${msg.content}" style="width: 180px; height: 30px; margin-top: 5px;"></audio>
+                        </div>
+                    </div>`;
+            } else if (msg.type === 'document' || msg.type === 'file') {
+                innerHTML += `
+                    <div class="doc-preview-box">
+                        <span style="font-size: 24px;">📄</span>
+                        <div>
+                            <b>${msg.fileName || 'Nyaraka.pdf'}</b><br>
+                            <span style="font-size: 11px; color: var(--text-muted);">${msg.fileSize || 'File'}</span><br>
+                            <a href="${msg.content}" download="${msg.fileName || 'faili'}" style="color:var(--accent-color); font-weight:bold; font-size:12px;">Pakua Faili ⬇️</a>
+                        </div>
+                    </div>`;
+            }
+            
+            let plainTextSnippet = msg.type === 'text' ? msg.content : `[${msg.type.toUpperCase()}]`;
+            
+            innerHTML += `<div class="time">
+                <button class="msg-reply-btn" onclick="triggerReply(${msg.id}, '${plainTextSnippet.replace(/'/g, "")}')">Jibu</button>
+                ${isOutgoing ? `<button class="msg-delete-btn" onclick="deleteMessage(${msg.id})">Futa</button>` : ''}
+                ${msg.time} ${isOutgoing ? '✓✓' : ''}
+            </div>`;
+            
+            newMessage.innerHTML = innerHTML;
+            messageBox.appendChild(newMessage);
+            messageBox.scrollTop = messageBox.scrollHeight;
+        }
+
+        function openViewOnceModal(srcUrl) {
+            const win = window.open("");
+            win.document.write(`<body style="background:#000;display:flex;flex-direction:column;justify-content:center;align-items:center;height:100vh;margin:0;"><img src="${srcUrl}" style="max-width:90%;max-height:80vh;border-radius:8px;border:1px solid #f59e0b;"><p style="margin-top:20px;color:#fff;font-family:sans-serif;font-size:14px;">Picha ya View Once.</p></body>`);
+        }
+
+        function saveMessageToStorage(msg) {
+            let messages = JSON.parse(localStorage.getItem(getAccountKey('msgs'))) || [];
+            if (!messages.some(m => m.id === msg.id)) {
+                messages.push(msg);
+                localStorage.setItem(getAccountKey('msgs'), JSON.stringify(messages));
+            }
+        }
+
+        function loadStoredMessages() {
+            let messages = JSON.parse(localStorage.getItem(getAccountKey('msgs'))) || [];
+            const messageBox = document.getElementById('messageBox');
+            messageBox.innerHTML = ''; 
+            const activeMessages = messages.filter(m => m.chat === currentActiveChat);
+            
+            if(activeMessages.length === 0) {
+                messageBox.innerHTML = `<div class="message incoming">Anzisha mazungumzo na ${currentActiveChat} hapa leo kupitia Byao Mobile Solutions.<div class="time">Sasa</div></div>`;
+            } else {
+                activeMessages.forEach(msg => appendMessageToDOM(msg));
+            }
+            messageBox.scrollTop = messageBox.scrollHeight;
+        }
+
+        function deleteMessage(msgId) {
+            const el = document.getElementById(`msg-${msgId}`);
+            if (el) el.remove();
+            let messages = JSON.parse(localStorage.getItem(getAccountKey('msgs'))) || [];
+            messages = messages.filter(m => m.id !== msgId);
+            localStorage.setItem(getAccountKey('msgs'), JSON.stringify(messages));
+            showToast("Ujumbe umefutwa.");
+        }
+
+        function executeClearMessages() {
+            let messages = JSON.parse(localStorage.getItem(getAccountKey('msgs'))) || [];
+            messages = messages.filter(m => m.chat !== currentActiveChat);
+            localStorage.setItem(getAccountKey('msgs'), JSON.stringify(messages));
+            loadStoredMessages();
+            showToast("Mazungumzo yamefutwa.");
+        }
+
+        function toggleTheme() { document.body.classList.toggle('dark-theme'); }
+        
+        function toggleEmojiBox() {
+            const box = document.getElementById('emojiBox');
+            box.style.display = box.style.display === 'flex' ? 'none' : 'flex';
+        }
+        
+        function addEmoji(emoji) {
+            const inputField = document.getElementById('messageInput');
+            inputField.value += emoji;
+            toggleEmojiBox();
+            inputField.focus();
+        }
+
+        function searchMessages() {
+            let filter = document.getElementById('searchInput').value.toLowerCase();
+            let items = document.querySelectorAll('.chat-item');
+            items.forEach(item => {
+                let text = item.innerText.toLowerCase();
+                item.style.display = text.includes(filter) ? 'flex' : 'none';
+            });
+        }
+
+        let typingTimer;
+        function triggerTyping() {
+            const indicator = document.getElementById('typingIndicator');
+            indicator.style.display = 'block';
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(() => { indicator.style.display = 'none'; }, 1500);
+        }
+
+        document.getElementById('messageInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') addNewMessage();
+        });
+
+        function openSmsApp() {
+            const shareText = "Mwokozi wa mazungumzo yasiyohitaji usumbufu amefika Afrika! Ungana nami kwenye Chat Africa kupitia link hii: https://example.com/download - Pakua app au uanze kuitumia sasa.";
+            const smsUrl = `sms:?body=${encodeURIComponent(shareText)}`;
+            window.location.href = smsUrl;
+        }
+
+        function openLanguageModal() {
+            let modal = document.getElementById('languageModal');
+            if(modal) modal.style.display = 'flex';
+        }
+
+        function closeLanguageModal() {
+            let modal = document.getElementById('languageModal');
+            if(modal) modal.style.display = 'none';
+        }
+
+        const translations = {
+    sw: {
+        appTitle: "Chat Africa - Byao Mobile Solutions",
+        toastDefault: "Ujumbe hapa",
+        uploading: "⏳ Inapakia faili kwenye mfumo wa Byao...",
+        camSnap: "Piga Picha 📸",
+        camClose: "Funga ✕",
+        profileTitle: "⚙️ Wasifu Wako (Byao)",
+        profileDesc: "Badilisha taarifa na hali yako ya mtandao kwa urahisi.",
+        profileNamePH: "Andika Jina lako kamili...",
+        profilePhonePH: "Namba ya Simu (+255...)",
+        profileStatusPH: "Hali yako (Mf: Niko kazini)...",
+        profileBtn: "Hifadhi Wasifu 🚀",
+        addFriendTitle: "👥 Ongeza Rafiki Mpya",
+        addFriendDesc: "Weka taarifa za rafiki yako ili uanze kuwasiliana naye.",
+        friendNamePH: "Jina la Rafiki...",
+        friendPhonePH: "Namba ya Simu...",
+        cancel: "Ghairi",
+        addNow: "Ongeza Sasa",
+        wifiTitle: "📡 Wi-Fi Direct / Hotspot P2P",
+        wifiDesc: "Unganisha vifaa vilivyo karibu bila intaneti kupitia WebRTC au Local Broadcast.",
+        wifiStatus: "Hali: Hali ya kusubiri muunganisho wa karibu...",
+        wifiHostBtn: "Fungua Host (Server ya Ndani)",
+        wifiClientBtn: "Unganisha na Host (Client)",
+        wifiClose: "Funga",
+        lockTitle: "🔒 Weka PIN ya Usalama",
+        lockDesc: "Weka nambari za siri kulinda mazungumzo yako.",
+        lockPH: "Weka namba za siri...",
+        lockBtn: "Weka PIN Hii",
+        unlockTitle: "🔐 Ingiza PIN ya Kulinda",
+        unlockDesc: "Mazungumzo haya yamefungwa. Weka PIN yako.",
+        unlockPH: "Weka PIN...",
+        unlockBtn: "Fungua Sasa",
+        callConnecting: "Inapiga Simu...",
+        callStatus: "Inaita...",
+        speakerOff: "🔊 Spika: IMEZIMWA",
+        speakerOn: "🔊 Spika: IMEWASHWA",
+        endCall: "Kata Simu",
+        langTitle: "🌍 Chagua Lugha / Select Language",
+        langDesc: "Chagua lugha unayotaka itumike kwenye mfumo mzima wa Chat Africa:",
+        tabChats: "MAZUNGUMZO",
+        tabContacts: "ORODHA YA MARAFIKI",
+        searchPH: "Tafuta jina au ujumbe...",
+        langBtnText: "🌐 Badili Lugha (Languages)",
+        adBanner: "🚀 Tangaza biashara yako Kupitia sisi",
+        typing: "Anandika ujumbe...",
+        replyPrefix: "Unajibu ujumbe fulani...",
+        messageInputPH: "Andika ujumbe hapa...",
+        viewOnceClick: "📷 Bofya kutazama",
+        downloadFile: "Pakua Faili ⬇️",
+        replyBtn: "Jibu",
+        deleteBtn: "Futa",
+        menuContacts: "📋 Orodha ya Marafiki",
+        menuWifi: "📡 Wi-Fi Direct (Nje ya Mtandao)",
+        menuAddFriend: "➕ Ongeza Rafiki Mpya",
+        menuProfile: "👤 Badili Wasifu Wangu",
+        menuLocation: "📍 Shiriki Eneo Langu",
+        menuLock: "🔒 Funga Chat kwa PIN",
+        menuClear: "🗑️ Futa Mazungumzo"
+    },
+    en: {
+        appTitle: "Chat Africa - Byao Mobile Solutions",
+        toastDefault: "Message here",
+        uploading: "⏳ Uploading file to Byao system...",
+        camSnap: "Take Photo 📸",
+        camClose: "Close ✕",
+        profileTitle: "⚙️ Your Profile (Byao)",
+        profileDesc: "Easily update your information and network status.",
+        profileNamePH: "Enter your full name...",
+        profilePhonePH: "Phone Number (+255...)",
+        profileStatusPH: "Your status (e.g., At work)...",
+        profileBtn: "Save Profile 🚀",
+        addFriendTitle: "👥 Add New Friend",
+        addFriendDesc: "Enter your friend's details to start communicating.",
+        friendNamePH: "Friend's Name...",
+        friendPhonePH: "Phone Number...",
+        cancel: "Cancel",
+        addNow: "Add Now",
+        wifiTitle: "📡 Wi-Fi Direct / Hotspot P2P",
+        wifiDesc: "Connect nearby devices without internet via WebRTC or Local Broadcast.",
+        wifiStatus: "Status: Waiting for nearby connection...",
+        wifiHostBtn: "Open Host (Local Server)",
+        wifiClientBtn: "Connect to Host (Client)",
+        wifiClose: "Close",
+        lockTitle: "🔒 Set Security PIN",
+        lockDesc: "Set a passcode to secure your chats.",
+        lockPH: "Enter passcode...",
+        lockBtn: "Set This PIN",
+        unlockTitle: "🔐 Enter Security PIN",
+        unlockDesc: "This chat is locked. Enter your PIN.",
+        unlockPH: "Enter PIN...",
+        unlockBtn: "Unlock Now",
+        callConnecting: "Calling...",
+        callStatus: "Ringing...",
+        speakerOff: "🔊 Speaker: OFF",
+        speakerOn: "🔊 Speaker: ON",
+        endCall: "End Call",
+        langTitle: "🌍 Select Language",
+        langDesc: "Choose the language to use across the entire Chat Africa system:",
+        tabChats: "CHATS",
+        tabContacts: "CONTACTS",
+        searchPH: "Search name or message...",
+        langBtnText: "🌐 Change Language",
+        adBanner: "🚀 Advertise your business through us",
+        typing: "Typing...",
+        replyPrefix: "Replying to message...",
+        messageInputPH: "Type your message here...",
+        viewOnceClick: "📷 Click to view",
+        downloadFile: "Download File ⬇️",
+        replyBtn: "Reply",
+        deleteBtn: "Delete",
+        menuContacts: "📋 Contacts List",
+        menuWifi: "📡 Wi-Fi Direct (Offline)",
+        menuAddFriend: "➕ Add New Friend",
+        menuProfile: "👤 Edit My Profile",
+        menuLocation: "📍 Share My Location",
+        menuLock: "🔒 Lock Chat with PIN",
+        menuClear: "🗑️ Clear Chats"
+    },
+    fr: {
+        appTitle: "Chat Africa - Byao Mobile Solutions",
+        toastDefault: "Message ici",
+        uploading: "⏳ Téléchargement du fichier vers le système Byao...",
+        camSnap: "Prendre Photo 📸",
+        camClose: "Fermer ✕",
+        profileTitle: "⚙️ Votre Profil (Byao)",
+        profileDesc: "Modifiez facilement vos informations et votre statut réseau.",
+        profileNamePH: "Entrez votre nom complet...",
+        profilePhonePH: "Numéro de téléphone (+255...)",
+        profileStatusPH: "Votre statut (Ex: Au travail)...",
+        profileBtn: "Enregistrer le Profil 🚀",
+        addFriendTitle: "👥 Ajouter un Nouvel Ami",
+        addFriendDesc: "Entrez les détails de votre ami pour commencer à communiquer.",
+        friendNamePH: "Nom de l'ami...",
+        friendPhonePH: "Numéro de téléphone...",
+        cancel: "Annuler",
+        addNow: "Ajouter",
+        wifiTitle: "📡 Wi-Fi Direct / Hotspot P2P",
+        wifiDesc: "Connectez des appareils proches sans internet via WebRTC ou Local Broadcast.",
+        wifiStatus: "Statut: En attente de connexion...",
+        wifiHostBtn: "Ouvrir l'Hôte (Serveur Local)",
+        wifiClientBtn: "Se connecter à l'Hôte (Client)",
+        wifiClose: "Fermer",
+        lockTitle: "🔒 Définir un PIN de Sécurité",
+        lockDesc: "Définissez un code secret pour sécuriser vos discussions.",
+        lockPH: "Entrez le code secret...",
+        lockBtn: "Définir ce PIN",
+        unlockTitle: "🔐 Entrer le PIN de Sécurité",
+        unlockDesc: "Cette discussion est verrouillée. Entrez votre PIN.",
+        unlockPH: "Entrer le PIN...",
+        unlockBtn: "Déverrouiller",
+        callConnecting: "Appel en cours...",
+        callStatus: "Sonnerie...",
+        speakerOff: "🔊 Haut-parleur: DÉSACTIVÉ",
+        speakerOn: "🔊 Haut-parleur: ACTIVÉ",
+        endCall: "Raccrocher",
+        langTitle: "🌍 Choisir la Langue",
+        langDesc: "Choisissez la langue à utiliser dans tout le système Chat Africa :",
+        tabChats: "DISCUSSIONS",
+        tabContacts: "CONTACTS",
+        searchPH: "Rechercher un nom ou un message...",
+        langBtnText: "🌐 Changer de Langue",
+        adBanner: "🚀 Faites de la publicité pour votre entreprise à travers nous",
+        typing: "Écrit...",
+        replyPrefix: "Réponse au message...",
+        messageInputPH: "Écrivez votre message ici...",
+        viewOnceClick: "📷 Cliquez pour voir",
+        downloadFile: "Télécharger le Fichier ⬇️",
+        replyBtn: "Répondre",
+        deleteBtn: "Supprimer",
+        menuContacts: "📋 Liste des Contacts",
+        menuWifi: "📡 Wi-Fi Direct (Hors ligne)",
+        menuAddFriend: "➕ Ajouter un Nouvel Ami",
+        menuProfile: "👤 Modifier Mon Profil",
+        menuLocation: "📍 Partager Ma Position",
+        menuLock: "🔒 Verrouiller le Chat par PIN",
+        menuClear: "🗑️ Effacer les Discussions"
+    },
+    ar: {
+        appTitle: "Chat Africa - Byao Mobile Solutions",
+        toastDefault: "رسالة هنا",
+        uploading: "⏳ جاري رفع الملف إلى نظام بياو...",
+        camSnap: "التقاط صورة 📸",
+        camClose: "إغلاق ✕",
+        profileTitle: "⚙️ ملفك الشخصي (بياو)",
+        profileDesc: "تحديث معلوماتك وحالة شبكتك بسهولة.",
+        profileNamePH: "أدخل اسمك الكامل...",
+        profilePhonePH: "رقم الهاتف (+255...)",
+        profileStatusPH: "حالتك (مثال: في العمل)...",
+        profileBtn: "حفظ الملف الشخصي 🚀",
+        addFriendTitle: "👥 إضافة صديق جديد",
+        addFriendDesc: "أدخل تفاصيل صديقك للبدء في التواصل.",
+        friendNamePH: "اسم الصديق...",
+        friendPhonePH: "رقم الهاتف...",
+        cancel: "إلغاء",
+        addNow: "إضافة الآن",
+        wifiTitle: "📡 Wi-Fi Direct / Hotspot P2P",
+        wifiDesc: "ربط الأجهزة القريبة بدون إنترنت عبر WebRTC أو البث المحلي.",
+        wifiStatus: "الحالة: في انتظار اتصال قريب...",
+        wifiHostBtn: "فتح المضيف (خادم محلي)",
+        wifiClientBtn: "الالاتصال بالمضيف (عميل)",
+        wifiClose: "إغلاق",
+        lockTitle: "🔒 تعيين رقم تعريف شخصي للأمان",
+        lockDesc: "قم بتعيين رمز مرور لحماية محادثاتك.",
+        lockPH: "أدخل رمز المرور...",
+        lockBtn: "تعيين هذا الرقم",
+        unlockTitle: "🔐 أدخل رمز الأمان",
+        unlockDesc: "هذه المحادثة مقفلة. أدخل رقم التعريف الشخصي.",
+        unlockPH: "أدخل رقم التعريف الشخصي...",
+        unlockBtn: "فتح الآن",
+        callConnecting: "جاري الاتصال...",
+        callStatus: "رنين...",
+        speakerOff: "🔊 مكبر الصوت: متوقف",
+        speakerOn: "🔊 مكبر الصوت: قيد التشغيل",
+        endCall: "إنهاء المكالمة",
+        langTitle: "🌍 اختر اللغة",
+        langDesc: "اختر اللغة المراد استخدامها في نظام Chat Africa بأكمله:",
+        tabChats: "المحادثات",
+        tabContacts: "جهات الاتصال",
+        searchPH: "البحث عن اسم أو رسالة...",
+        langBtnText: "🌐 تغيير اللغة",
+        adBanner: "🚀 أعلن عن عملك من خلالنا",
+        typing: "يكتب...",
+        replyPrefix: "الرد على الرسالة...",
+        messageInputPH: "اكتب رسالتك هنا...",
+        viewOnceClick: "📷 انقر للمشاهدة",
+        downloadFile: "تنزيل الملف ⬇️",
+        replyBtn: "رد",
+        deleteBtn: "حذف",
+        menuContacts: "📋 قائمة جهات الاتصال",
+        menuWifi: "📡 Wi-Fi Direct (غير متصل)",
+        menuAddFriend: "➕ إضافة صديق جديد",
+        menuProfile: "👤 تعديل ملفي الشخصي",
+        menuLocation: "📍 مشاركة موقعي",
+        menuLock: "🔒 قفل الدردشة برمز PIN",
+        menuClear: "🗑️ مسح المحادثات"
+    },
+    sw: {
+        appTitle: "Chat Africa - Byao Mobile Solutions",
+        toastDefault: "Ujumbe hapa",
+        uploading: "⏳ Inapakia faili kwenye mfumo wa Byao...",
+        camSnap: "Piga Picha 📸",
+        camClose: "Funga ✕",
+        profileTitle: "⚙️ Wasifu Wako (Byao)",
+        profileDesc: "Badilisha taarifa na hali yako ya mtandao kwa urahisi.",
+        profileNamePH: "Andika Jina lako kamili...",
+        profilePhonePH: "Namba ya Simu (+255...)",
+        profileStatusPH: "Hali yako (Mf: Niko kazini)...",
+        profileBtn: "Hifadhi Wasifu 🚀",
+        addFriendTitle: "👥 Ongeza Rafiki Mpya",
+        addFriendDesc: "Weka taarifa za rafiki yako ili uanze kuwasiliana naye.",
+        friendNamePH: "Jina la Rafiki...",
+        friendPhonePH: "Namba ya Simu...",
+        cancel: "Ghairi",
+        addNow: "Ongeza Sasa",
+        wifiTitle: "📡 Wi-Fi Direct / Hotspot P2P",
+        wifiDesc: "Unganisha vifaa vilivyo karibu bila intaneti kupitia WebRTC au Local Broadcast.",
+        wifiStatus: "Hali: Hali ya kusubiri muunganisho wa karibu...",
+        wifiHostBtn: "Fungua Host (Server ya Ndani)",
+        wifiClientBtn: "Unganisha na Host (Client)",
+        wifiClose: "Funga",
+        lockTitle: "🔒 Weka PIN ya Usalama",
+        lockDesc: "Weka nambari za siri kulinda mazungumzo yako.",
+        lockPH: "Weka namba za siri...",
+        lockBtn: "Weka PIN Hii",
+        unlockTitle: "🔐 Ingiza PIN ya Kulinda",
+        unlockDesc: "Mazungumzo haya yamefungwa. Weka PIN yako.",
+        unlockPH: "Weka PIN...",
+        unlockBtn: "Fungua Sasa",
+        callConnecting: "Inapiga Simu...",
+        callStatus: "Inaita...",
+        speakerOff: "🔊 Spika: IMEZIMWA",
+        speakerOn: "🔊 Spika: IMEWASHWA",
+        endCall: "Kata Simu",
+        langTitle: "🌍 Chagua Lugha / Select Language",
+        langDesc: "Chagua lugha unayotaka itumike kwenye mfumo mzima wa Chat Africa:",
+        tabChats: "MAZUNGUMZO",
+        tabContacts: "ORODHA YA MARAFIKI",
+        searchPH: "Tafuta jina au ujumbe...",
+        langBtnText: "🌐 Badili Lugha (Languages)",
+        adBanner: "🚀 Tangaza biashara yako Kupitia sisi",
+        typing: "Anandika ujumbe...",
+        replyPrefix: "Unajibu ujumbe fulani...",
+        messageInputPH: "Andika ujumbe hapa...",
+        viewOnceClick: "📷 Bofya kutazama",
+        downloadFile: "Pakua Faili ⬇️",
+        replyBtn: "Jibu",
+        deleteBtn: "Futa",
+        menuContacts: "📋 Orodha ya Marafiki",
+        menuWifi: "📡 Wi-Fi Direct (Nje ya Mtandao)",
+        menuAddFriend: "➕ Ongeza Rafiki Mpya",
+        menuProfile: "👤 Badili Wasifu Wangu",
+        menuLocation: "📍 Shiriki Eneo Langu",
+        menuLock: "🔒 Funga Chat kwa PIN",
+        menuClear: "🗑️ Futa Mazungumzo",
+        inviteSms: "Tuma SMS ya Mwaliko",
+        callVoiceTitle: "Simu ya Sauti",
+        callVideoTitle: "Simu ya Video",
+        loginTitle: "Ingia kwenye Akaunti (Login)",
+        loginDesc: "Weka namba yako au barua pepe ili kuendelea.",
+        loginPhonePH: "Weka namba ya simu au email...",
+        loginBtn: "Ingia Sasa 🚀"
+    },
+    en: {
+        appTitle: "Chat Africa - Byao Mobile Solutions",
+        toastDefault: "Message here",
+        uploading: "⏳ Uploading file to Byao system...",
+        camSnap: "Take Photo 📸",
+        camClose: "Close ✕",
+        profileTitle: "⚙️ Your Profile (Byao)",
+        profileDesc: "Easily update your information and network status.",
+        profileNamePH: "Enter your full name...",
+        profilePhonePH: "Phone Number (+255...)",
+        profileStatusPH: "Your status (e.g., At work)...",
+        profileBtn: "Save Profile 🚀",
+        addFriendTitle: "👥 Add New Friend",
+        addFriendDesc: "Enter your friend's details to start communicating.",
+        friendNamePH: "Friend's Name...",
+        friendPhonePH: "Phone Number...",
+        cancel: "Cancel",
+        addNow: "Add Now",
+        wifiTitle: "📡 Wi-Fi Direct / Hotspot P2P",
+        wifiDesc: "Connect nearby devices without internet via WebRTC or Local Broadcast.",
+        wifiStatus: "Status: Waiting for nearby connection...",
+        wifiHostBtn: "Open Host (Local Server)",
+        wifiClientBtn: "Connect to Host (Client)",
+        wifiClose: "Close",
+        lockTitle: "🔒 Set Security PIN",
+        lockDesc: "Set a passcode to secure your chats.",
+        lockPH: "Enter passcode...",
+        lockBtn: "Set This PIN",
+        unlockTitle: "🔐 Enter Security PIN",
+        unlockDesc: "This chat is locked. Enter your PIN.",
+        unlockPH: "Enter PIN...",
+        unlockBtn: "Unlock Now",
+        callConnecting: "Calling...",
+        callStatus: "Ringing...",
+        speakerOff: "🔊 Speaker: OFF",
+        speakerOn: "🔊 Speaker: ON",
+        endCall: "End Call",
+        langTitle: "🌍 Select Language",
+        langDesc: "Choose the language to use across the entire Chat Africa system:",
+        tabChats: "CHATS",
+        tabContacts: "CONTACTS",
+        searchPH: "Search name or message...",
+        langBtnText: "🌐 Change Language",
+        adBanner: "🚀 Advertise your business through us",
+        typing: "Typing...",
+        replyPrefix: "Replying to message...",
+        messageInputPH: "Type your message here...",
+        viewOnceClick: "📷 Click to view",
+        downloadFile: "Download File ⬇️",
+        replyBtn: "Reply",
+        deleteBtn: "Delete",
+        menuContacts: "📋 Contacts List",
+        menuWifi: "📡 Wi-Fi Direct (Offline)",
+        menuAddFriend: "➕ Add New Friend",
+        menuProfile: "👤 Edit My Profile",
+        menuLocation: "📍 Share My Location",
+        menuLock: "🔒 Lock Chat with PIN",
+        menuClear: "🗑️ Clear Chats",
+        inviteSms: "Send Invitation SMS",
+        callVoiceTitle: "Voice Call",
+        callVideoTitle: "Video Call",
+        loginTitle: "Login to Account",
+        loginDesc: "Enter your phone number or email to proceed.",
+        loginPhonePH: "Enter phone number or email...",
+        loginBtn: "Login Now 🚀"
+    },
+    fr: {
+        appTitle: "Chat Africa - Byao Mobile Solutions",
+        toastDefault: "Message ici",
+        uploading: "⏳ Téléchargement du fichier vers le système Byao...",
+        camSnap: "Prendre Photo 📸",
+        camClose: "Fermer ✕",
+        profileTitle: "⚙️ Votre Profil (Byao)",
+        profileDesc: "Modifiez facilement vos informations et votre statut réseau.",
+        profileNamePH: "Entrez votre nom complet...",
+        profilePhonePH: "Numéro de téléphone (+255...)",
+        profileStatusPH: "Votre statut (Ex: Au travail)...",
+        profileBtn: "Enregistrer le Profil 🚀",
+        addFriendTitle: "👥 Ajouter un Nouvel Ami",
+        addFriendDesc: "Entrez les détails de votre ami pour commencer à communiquer.",
+        friendNamePH: "Nom de l'ami...",
+        friendPhonePH: "Numéro de téléphone...",
+        cancel: "Annuler",
+        addNow: "Ajouter",
+        wifiTitle: "📡 Wi-Fi Direct / Hotspot P2P",
+        wifiDesc: "Connectez des appareils proches sans internet via WebRTC ou Local Broadcast.",
+        wifiStatus: "Statut: En attente de connexion...",
+        wifiHostBtn: "Ouvrir l'Hôte (Serveur Local)",
+        wifiClientBtn: "Se connecter à l'Hôte (Client)",
+        wifiClose: "Fermer",
+        lockTitle: "🔒 Définir un PIN de Sécurité",
+        lockDesc: "Définissez un code secret pour sécuriser vos discussions.",
+        lockPH: "Entrez le code secret...",
+        lockBtn: "Définir ce PIN",
+        unlockTitle: "🔐 Entrer le PIN de Sécurité",
+        unlockDesc: "Cette discussion est verrouillée. Entrez votre PIN.",
+        unlockPH: "Entrer le PIN...",
+        unlockBtn: "Déverrouiller",
+        callConnecting: "Appel en cours...",
+        callStatus: "Sonnerie...",
+        speakerOff: "🔊 Haut-parleur: DÉSACTIVÉ",
+        speakerOn: "🔊 Haut-parleur: ACTIVÉ",
+        endCall: "Raccrocher",
+        langTitle: "🌍 Choisir la Langue",
+        langDesc: "Choisissez la langue à utiliser dans tout le système Chat Africa :",
+        tabChats: "DISCUSSIONS",
+        tabContacts: "CONTACTS",
+        searchPH: "Rechercher un nom ou un message...",
+        langBtnText: "🌐 Changer de Langue",
+        adBanner: "🚀 Faites de la publicité pour votre entreprise à travers nous",
+        typing: "Écrit...",
+        replyPrefix: "Réponse au message...",
+        messageInputPH: "Écrivez votre message ici...",
+        viewOnceClick: "📷 Cliquez pour voir",
+        downloadFile: "Télécharger le Fichier ⬇️",
+        replyBtn: "Répondre",
+        deleteBtn: "Supprimer",
+        menuContacts: "📋 Liste des Contacts",
+        menuWifi: "📡 Wi-Fi Direct (Hors ligne)",
+        menuAddFriend: "➕ Ajouter un Nouvel Ami",
+        menuProfile: "👤 Modifier Mon Profil",
+        menuLocation: "📍 Partager Ma Position",
+        menuLock: "🔒 Verrouiller le Chat par PIN",
+        menuClear: "🗑️ Effacer les Discussions",
+        inviteSms: "Envoyer SMS d'invitation",
+        callVoiceTitle: "Appel Vocal",
+        callVideoTitle: "Appel Vidéo",
+        loginTitle: "Connexion au Compte",
+        loginDesc: "Entrez votre numéro de téléphone ou e-mail.",
+        loginPhonePH: "Entrez le numéro ou e-mail...",
+        loginBtn: "Se Connecter 🚀"
+    },
+    ar: {
+        appTitle: "Chat Africa - Byao Mobile Solutions",
+        toastDefault: "رسالة هنا",
+        uploading: "⏳ جاري رفع الملف إلى نظام بياو...",
+        camSnap: "التقاط صورة 📸",
+        camClose: "إغلاق ✕",
+        profileTitle: "⚙️ ملفك الشخصي (بياو)",
+        profileDesc: "تحديث معلوماتك وحالة شبكتك بسهولة.",
+        profileNamePH: "أدخل اسمك الكامل...",
+        profilePhonePH: "رقم الهاتف (+255...)",
+        profileStatusPH: "حالتك (مثال: في العمل)...",
+        profileBtn: "حفظ الملف الشخصي 🚀",
+        addFriendTitle: "👥 إضافة صديق جديد",
+        addFriendDesc: "أدخل تفاصيل صديقك للبدء في التواصل.",
+        friendNamePH: "اسم الصديق...",
+        friendPhonePH: "رقم الهاتف...",
+        cancel: "إلغاء",
+        addNow: "إضافة الآن",
+        wifiTitle: "📡 Wi-Fi Direct / Hotspot P2P",
+        wifiDesc: "ربط الأجهزة القريبة بدون إنترنت عبر WebRTC أو البث المحلي.",
+        wifiStatus: "الحالة: في انتظار اتصال قريب...",
+        wifiHostBtn: "فتح المضيف (خادم محلي)",
+        wifiClientBtn: "الالاتصال بالمضيف (عميل)",
+        wifiClose: "إغلاق",
+        lockTitle: "🔒 تعيين رقم تعريف شخصي للأمان",
+        lockDesc: "قم بتعيين رمز مرور لحماية محادثاتك.",
+        lockPH: "أدخل رمز المرور...",
+        lockBtn: "تعيين هذا الرقم",
+        unlockTitle: "🔐 أدخل رمز الأمان",
+        unlockDesc: "هذه المحادثة مقفلة. أدخل رقم التعريف الشخصي.",
+        unlockPH: "أدخل رقم التعريف الشخصي...",
+        unlockBtn: "فتح الآن",
+        callConnecting: "جاري الاتصال...",
+        callStatus: "رنين...",
+        speakerOff: "🔊 مكبر الصوت: متوقف",
+        speakerOn: "🔊 مكبر الصوت: قيد التشغيل",
+        endCall: "إنهاء المكالمة",
+        langTitle: "🌍 اختر اللغة",
+        langDesc: "اختر اللغة المراد استخدامها في نظام Chat Africa بأكمله:",
+        tabChats: "المحادثات",
+        tabContacts: "جهات الاتصال",
+        searchPH: "البحث عن اسم أو رسالة...",
+        langBtnText: "🌐 تغيير اللغة",
+        adBanner: "🚀 أعلن عن عملك من خلالنا",
+        typing: "يكتب...",
+        replyPrefix: "الرد على الرسالة...",
+        messageInputPH: "اكتب رسالتك هنا...",
+        viewOnceClick: "📷 انقر للمشاهدة",
+        downloadFile: "تنزيل الملف ⬇️",
+        replyBtn: "رد",
+        deleteBtn: "حذف",
+        menuContacts: "📋 قائمة جهات الاتصال",
+        menuWifi: "📡 Wi-Fi Direct (غير متصل)",
+        menuAddFriend: "➕ إضافة صديق جديد",
+        menuProfile: "👤 تعديل ملفي الشخصي",
+        menuLocation: "📍 مشاركة موقعي",
+        menuLock: "🔒 قفل الدردشة برمز PIN",
+        menuClear: "🗑️ مسح المحادثات",
+        inviteSms: "إرسال رسالة دعوة",
+        callVoiceTitle: "مكالمة صوتية",
+        callVideoTitle: "مكالمة فيديو",
+        loginTitle: "تسجيل الدخول",
+        loginDesc: "أدخل رقم هاتفك أو بريدك الإلكتروني للمتابعة.",
+        loginPhonePH: "أدخل رقم الهاتف أو البريد...",
+        loginBtn: "تسجيل الدخول 🚀"
+    },
+    pt: {
+        appTitle: "Chat Africa - Byao Mobile Solutions",
+        toastDefault: "Mensagem aqui",
+        uploading: "⏳ Enviando arquivo para o sistema Byao...",
+        camSnap: "Tirar Foto 📸",
+        camClose: "Fechar ✕",
+        profileTitle: "⚙️ Seu Perfil (Byao)",
+        profileDesc: "Atualize facilmente suas informações e status de rede.",
+        profileNamePH: "Digite seu nome completo...",
+        profilePhonePH: "Número de Telefone (+255...)",
+        profileStatusPH: "Seu status (Ex: No trabalho)...",
+        profileBtn: "Salvar Perfil 🚀",
+        addFriendTitle: "👥 Adicionar Novo Amigo",
+        addFriendDesc: "Insira os detalhes do seu amigo para começar a se comunicar.",
+        friendNamePH: "Nome do Amigo...",
+        friendPhonePH: "Número de Telefone...",
+        cancel: "Cancelar",
+        addNow: "Adicionar Agora",
+        wifiTitle: "📡 Wi-Fi Direct / Hotspot P2P",
+        wifiDesc: "Conecte dispositivos próximos sem internet via WebRTC ou Transmissão Local.",
+        wifiStatus: "Status: Aguardando conexão próxima...",
+        wifiHostBtn: "Abrir Host (Servidor Local)",
+        wifiClientBtn: "Conectar ao Host (Cliente)",
+        wifiClose: "Fechar",
+        lockTitle: "🔒 Definir PIN de Segurança",
+        lockDesc: "Defina uma senha para proteger suas conversas.",
+        lockPH: "Digite a senha...",
+        lockBtn: "Definir este PIN",
+        unlockTitle: "🔐 Digite o PIN de Segurança",
+        unlockDesc: "Esta conversa está bloqueada. Digite seu PIN.",
+        unlockPH: "Digite o PIN...",
+        unlockBtn: "Desbloquear Agora",
+        callConnecting: "Chamando...",
+        callStatus: "Tocando...",
+        speakerOff: "🔊 Alto-falante: DESLIGADO",
+        speakerOn: "🔊 Alto-falante: LIGADO",
+        endCall: "Encerrar Chamada",
+        langTitle: "🌍 Selecionar Idioma",
+        langDesc: "Escolha o idioma a ser usado em todo o sistema Chat Africa:",
+        tabChats: "CONVERSAS",
+        tabContacts: "CONTATOS",
+        searchPH: "Pesquisar nome ou mensagem...",
+        langBtnText: "🌐 Mudar Idioma",
+        adBanner: "🚀 Anuncie seu negócio através de nós",
+        typing: "Digitando...",
+        replyPrefix: "Respondendo à mensagem...",
+        messageInputPH: "Digite sua mensagem aqui...",
+        viewOnceClick: "📷 Clique para ver",
+        downloadFile: "Baixar Arquivo ⬇️",
+        replyBtn: "Responder",
+        deleteBtn: "Excluir",
+        menuContacts: "📋 Lista de Contatos",
+        menuWifi: "📡 Wi-Fi Direct (Offline)",
+        menuAddFriend: "➕ Adicionar Novo Amigo",
+        menuProfile: "👤 Editar Meu Perfil",
+        menuLocation: "📍 Compartilhar Minha Localização",
+        menuLock: "🔒 Bloquear Chat com PIN",
+        menuClear: "🗑️ Limpar Conversas",
+        inviteSms: "Enviar SMS de Convite",
+        callVoiceTitle: "Chamada de Voz",
+        callVideoTitle: "Chamada de Vídeo",
+        loginTitle: "Entrar na Conta",
+        loginDesc: "Digite seu número de telefone ou e-mail para prosseguir.",
+        loginPhonePH: "Digite telefone ou e-mail...",
+        loginBtn: "Entrar Agora 🚀"
+    }
+};
+
+function changeLanguage(langCode) {
+    localStorage.setItem('chat_africa_lang', langCode);
+    closeLanguageModal();
+    applyTranslations(langCode);
+    showToast(`Lugha imebadilishwa kwenda: ${langCode.toUpperCase()}`);
+}
+
+function applyTranslations(langCode) {
+    const t = translations[langCode] || translations['sw'];
+    
+    // Badilisha vichwa na maandishi ya kawaida
+    document.title = t.appTitle;
+    document.getElementById('uploadingOverlay').querySelector('span').innerText = t.uploading;
+    
+    // Profile modal
+    document.querySelector('#profileModal h2').innerHTML = t.profileTitle;
+    document.querySelector('#profileModal p').innerText = t.profileDesc;
+    document.getElementById('regName').placeholder = t.profileNamePH;
+    document.getElementById('regPhone').placeholder = t.profilePhonePH;
+    document.getElementById('regStatus').placeholder = t.profileStatusPH;
+    document.querySelector('#profileModal button.action-btn').innerText = t.profileBtn;
+
+    // Add Contact modal
+    document.querySelector('#addContactModal h3').innerHTML = t.addFriendTitle;
+    document.querySelector('#addContactModal p').innerText = t.addFriendDesc;
+    document.getElementById('friendName').placeholder = t.friendNamePH;
+    document.getElementById('friendPhone').placeholder = t.friendPhonePH;
+    document.querySelector('#addContactModal button.secondary').innerText = t.cancel;
+    document.querySelector('#addContactModal button.action-btn').innerText = t.addNow;
+
+    // Wi-Fi Direct modal
+    document.querySelector('#wifiDirectModal h3').innerHTML = t.wifiTitle;
+    document.querySelector('#wifiDirectModal p').innerText = t.wifiDesc;
+    document.getElementById('wifiDirectStatus').innerText = t.wifiStatus;
+
+    // Input placeholders & Tabs
+    document.getElementById('messageInput').placeholder = t.messageInputPH;
+    document.getElementById('searchInput').placeholder = t.searchPH;
+    document.getElementById('tabChats').innerText = t.tabChats;
+    document.getElementById('tabContacts').innerText = t.tabContacts;
+}
+
+    </script>
+</body>
+</html>
