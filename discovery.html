@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="sw" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Africa - Discovery Matrix (Live Active Engine)</title>
+    <!-- Supabase Client CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --primary-color: #07090e;
+            --surface-color: #121824;
+            --surface-card: #1a2332;
+            --accent-gold: #f59e0b;
+            --accent-glow: rgba(245, 158, 11, 0.15);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #2a374a;
+            --danger-color: #ef4444;
+            --success-color: #22c55e;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--primary-color);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .header-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            background: var(--surface-color);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .header-bar h2 {
+            margin: 0;
+            font-size: 16px;
+            color: var(--accent-gold);
+            letter-spacing: 0.5px;
+        }
+
+        .back-btn {
+            background: var(--surface-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            font-size: 14px;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+
+        .container {
+            padding: 16px;
+            max-width: 600px;
+            margin: 0 auto;
+            width: 100%;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 13px;
+            font-weight: 700;
+            margin: 18px 0 10px 0;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stream-matrix-container {
+            display: flex;
+            gap: 14px;
+            overflow-x: auto;
+            padding: 4px 2px 12px 2px;
+            scrollbar-width: none;
+        }
+        .stream-matrix-container::-webkit-scrollbar { display: none; }
+
+        .matrix-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            min-width: 76px;
+        }
+
+        .matrix-hex-frame {
+            width: 68px;
+            height: 68px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, var(--surface-card), var(--surface-color));
+            border: 2px solid var(--accent-gold);
+            padding: 3px;
+            box-shadow: 0 4px 12px var(--accent-glow);
+            position: relative;
+        }
+
+        .matrix-avatar-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 16px;
+            background: #233044;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: var(--accent-gold);
+            font-size: 15px;
+            overflow: hidden;
+        }
+        .matrix-avatar-inner img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .matrix-label {
+            font-size: 11px;
+            margin-top: 6px;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 76px;
+        }
+
+        .matrix-hub-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .matrix-card {
+            background: var(--surface-card);
+            border-radius: 16px;
+            padding: 16px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: 0.2s;
+        }
+        .matrix-card::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; height: 100%; width: 4px;
+            background: var(--accent-gold);
+        }
+        .matrix-card:active {
+            background: var(--surface-color);
+            border-color: var(--accent-gold);
+        }
+
+        .matrix-card-info h4 { margin: 0 0 4px 0; font-size: 15px; color: var(--text-main); }
+        .matrix-card-info p { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+        .matrix-card-icon {
+            font-size: 24px;
+            background: var(--surface-color);
+            padding: 10px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .ecosystem-section {
+            margin-top: 25px;
+            border-top: 1px dashed var(--border-color);
+            padding-top: 15px;
+        }
+        .eco-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .eco-card {
+            background: linear-gradient(135deg, var(--surface-card), #16202e);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: left;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .eco-card:hover { border-color: var(--accent-gold); }
+        .eco-card h5 { margin: 0 0 4px 0; color: var(--accent-gold); font-size: 13px; }
+        .eco-card p { margin: 0; font-size: 10px; color: var(--text-muted); }
+
+        /* Modal / Room View */
+        .dynamic-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(7, 9, 14, 0.95);
+            z-index: 1000;
+            flex-direction: column;
+            backdrop-filter: blur(5px);
+        }
+        .room-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            background: var(--surface-color);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .room-header h3 { margin: 0; color: var(--accent-gold); font-size: 15px; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
+        
+        .room-action-bar {
+            display: flex;
+            gap: 6px;
+            padding: 8px 16px;
+            background: rgba(18, 24, 36, 0.8);
+            border-bottom: 1px solid var(--border-color);
+            overflow-x: auto;
+        }
+        .room-action-chip {
+            background: var(--surface-card);
+            border: 1px solid var(--border-color);
+            color: var(--accent-gold);
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            cursor: pointer;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .room-action-chip:active { background: var(--accent-gold); color: var(--primary-color); }
+
+        .room-body {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        .chat-bubble {
+            background: var(--surface-card);
+            border: 1px solid var(--border-color);
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            max-width: 85%;
+        }
+        .chat-bubble audio {
+            width: 100%;
+            margin-top: 6px;
+            height: 36px;
+        }
+        .chat-bubble img, .chat-bubble video {
+            width: 100%;
+            border-radius: 8px;
+            margin-top: 6px;
+            max-height: 220px;
+            object-fit: cover;
+        }
+        .room-footer {
+            padding: 12px 16px;
+            background: var(--surface-color);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+            max-width: 600px;
+            margin: 0 auto;
+            width: 100%;
+            align-items: center;
+        }
+        .room-input {
+            flex: 1;
+            background: var(--primary-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+        .send-btn {
+            background: var(--accent-gold);
+            color: var(--primary-color);
+            border: none;
+            padding: 0 16px;
+            height: 38px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .media-btn {
+            background: var(--surface-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0 10px;
+            height: 38px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        /* Modal ya kawaida */
+        .simple-modal-wrap {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(7, 9, 14, 0.9);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .simple-modal-card {
+            background: var(--surface-card);
+            border: 1px solid var(--accent-gold);
+            border-radius: 18px;
+            padding: 20px;
+            width: 100%;
+            max-width: 400px;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .modal-textarea {
+            width: 100%;
+            background: var(--primary-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+        .modal-actions { display: flex; gap: 10px; margin-top: 15px; }
+        .modal-btn { flex: 1; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; border: none; }
+        .btn-save { background: var(--accent-gold); color: var(--primary-color); }
+        .btn-cancel { background: var(--surface-color); color: var(--text-main); border: 1px solid var(--border-color); }
+
+        /* Offline indicator badge */
+        .sync-status {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: var(--surface-card);
+            color: var(--accent-gold);
+            border: 1px solid var(--border-color);
+        }
+        
+    </style>
+</head>
+<body>
+
+    <div class="header-bar">
+        <button class="back-btn" onclick="goBackToChat()">← Rudi</button>
+        <h2>🌐 Chat Africa Matrix <span id="syncBadge" class="sync-status">🟢 Online/Offline</span></h2>
+        <div style="width: 40px;"></div>
+        <div class="discovery-section">
+    <h3>Watumiaji wa Chat Africa</h3>
+    <div id="discoveryProfilesContainer">
+        <!-- Hapa ndipo orodha ya wasifu itakapojazwa na JavaScript moja kwa moja -->
+    </div>
+</div>
+
+    </div>
+
+    <div class="container">
+        
+        <div class="matrix-card" style="margin-bottom: 15px; border-color: var(--accent-gold);">
+            <div class="matrix-card-info">
+                <h4 style="color: var(--accent-gold);">🚀 Nafasi Maalum ya Biashara</h4>
+                <p>Tangaza bidhaa au huduma yako hapa upate wateja wa papo hapo.</p>
+            </div>
+            <div class="matrix-card-icon">📢</div>
+        </div>
+
+        <div class="section-title">
+            <span>⚡ Mikondo ya Hali & Matukio</span>
+            <span style="color: var(--accent-gold); cursor:pointer;" onclick="openStatusModal()">+ Chapisha Yako</span>
+        </div>
+        
+        <div class="stream-matrix-container" id="matrixStreamList">
+            <div class="matrix-node" onclick="viewMyStatus()">
+                <div class="matrix-hex-frame">
+                    <div class="matrix-avatar-inner" id="pulseOwnerInitial">B</div>
+                </div>
+                <span class="matrix-label">Wewe</span>
+            </div>
+            <div class="matrix-node" onclick="viewPeerStatus('Trifaina', 'Niko tayari kazini kwenye mifumo')">
+                <div class="matrix-hex-frame">
+                    <div class="matrix-avatar-inner" style="background:#1e3a8a; color:#93c5fd;">T</div>
+                </div>
+                <span class="matrix-label">Trifaina</span>
+            </div>
+            <div class="matrix-node" onclick="viewPeerStatus('Ainea', 'Coding live AndroidIDE v2.6')">
+                <div class="matrix-hex-frame">
+                    <div class="matrix-avatar-inner" style="background:#065f46; color:#6ee7b7;">A</div>
+                </div>
+                <span class="matrix-label">Ainea</span>
+            </div>
+        </div>
+
+        <div class="section-title">💬 Vyumba Maalum vya Jamii</div>
+        
+        <div class="matrix-hub-grid">
+            <div class="matrix-card" onclick="openCommunityRoom('Ujasiriamali & Fursa za Kidijitali Afrika', 'entrepreneurship')">
+                <div class="matrix-card-info">
+                    <h4>Ujasiriamali & Fursa za Kidijitali Afrika</h4>
+                    <p>Jadili mikakati ya kujiajiri, biashara za mtandaoni na ukuaji wa uchumi wa vijana.</p>
+                </div>
+                <div class="matrix-card-icon">🌍</div>
+            </div>
+
+            <div class="matrix-card" onclick="openCommunityRoom('Simulizi na Maisha Halisi ya Mtaani', 'stories')">
+                <div class="matrix-card-info">
+                    <h4>Simulizi na Maisha Halisi ya Mtaani</h4>
+                    <p>Shiriki stori za kusisimua, changamoto za maisha na mafunzo ya kila siku.</p>
+                </div>
+                <div class="matrix-card-icon">🔥</div>
+            </div>
+
+            <div class="matrix-card" onclick="openCommunityRoom('Vichekesho & Memes za Kiafrika', 'memes')">
+                <div class="matrix-card-info">
+                    <h4>Vichekesho & Memes za Kiafrika</h4>
+                    <p>Burudika na vichekesho halisi, vionjo na vicheko vya mtaani.</p>
+                </div>
+                <div class="matrix-card-icon">🎭</div>
+            </div>
+
+            <div class="matrix-card" onclick="openCommunityRoom('Ubunifu wa Sanaa, Mitindo & Muziki', 'arts')">
+                <div class="matrix-card-info">
+                    <h4>Ubunifu wa Sanaa, Mitindo & Muziki</h4>
+                    <p>Jukwaa la vipaji vya ubunifu wa mavazi, nyimbo na sanaa za mikono.</p>
+                </div>
+                <div class="matrix-card-icon">🎨</div>
+            </div>
+        </div>
+
+        <div class="section-title">🎮 Michezo ya Haraka & Maarifa</div>
+        <div class="matrix-hub-grid">
+            <div class="matrix-card" onclick="startTriviaGame()">
+                <div class="matrix-card-info">
+                    <h4>Chemsha Bongo ya Afrika (Maswali 50)</h4>
+                    <p>Jaribu akili yako kwa maswali yanayobadilika ya historia, jiografia na utamaduni wetu.</p>
+                </div>
+                <div class="matrix-card-icon">🏆</div>
+            </div>
+        </div>
+
+        <div class="ecosystem-section">
+            <div class="section-title" style="margin-top:0;">🌟 Byao Ecosystem & Apps</div>
+            <div class="eco-grid">
+                <div class="eco-card" onclick="openByaoApp('Byao Mobile Solutions', 'https://byaombemwamedi-creator.github.io/Byaorepair/')">
+                    <h5>Byao Mobile Solutions</h5>
+                    <p>Ufumbuzi wa Kidijitali & Apps</p>
+                </div>
+                <div class="eco-card" onclick="openByaoApp('ByaoIA AI Generator', 'https://byaombemwamedi-creator.github.io/ByaoIA/')">
+                    <h5>ByaoIA</h5>
+                    <p>Kituo cha AI & Image Generation</p>
+                </div>
+                <div class="eco-card" onclick="openByaoApp('Byao Cherehani', '#')">
+                    <h5>Byao Cherehani</h5>
+                    <p>Usimamizi wa Ubunifu wa Mitindo</p>
+                </div>
+                <div class="eco-card" onclick="openByaoApp('Byao Master Code', '#')">
+                    <h5>Byao Master Code</h5>
+                    <p>Zana za Pro Coding & Scripts</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modal ya Chumba cha Mazungumzo -->
+    <div id="roomModal" class="dynamic-modal">
+        <div class="room-header">
+            <button class="back-btn" onclick="closeRoomModal()">← Rudi</button>
+            <h3 id="roomTitleDisplay">Jina la Kikundi</h3>
+            <div style="width: 40px;"></div>
+        </div>
+        
+        <div class="room-action-bar" id="roomActionButtons"></div>
+
+        <div class="room-body" id="roomMessagesList">
+            <div class="chat-bubble">Inapakua ujumbe kutoka Supabase na Hifadhi ya Ndani...</div>
+        </div>
+        
+        <div class="room-footer">
+            <button class="media-btn" onclick="triggerFilePicker('image/*')" title="Tuma Picha">📷</button>
+            <button class="media-btn" onclick="toggleAudioRecording()" id="micRecordBtn" title="Rekodi Sauti">🎙️</button>
+            <input type="text" id="roomMessageInput" class="room-input" placeholder="Andika ujumbe wako...">
+            <input type="file" id="hiddenMediaInput" style="display:none" onchange="handleFileSelected(this)">
+            <button class="send-btn" onclick="sendRoomMessage()">Tuma</button>
+        </div>
+    </div>
+
+    <!-- Modal ya Hali / Action -->
+    <div id="actionModal" class="simple-modal-wrap">
+        <div class="simple-modal-card">
+            <h3 id="modalTitle" style="margin-top:0; color:var(--accent-gold); font-size:16px;">Weka Hali Yako</h3>
+            <div id="modalBodyContent">
+                <textarea id="statusInputText" class="modal-textarea" placeholder="Andika ujumbe wa hali yako..." rows="3"></textarea>
+                <label style="font-size:11px; color:var(--text-muted); display:block; margin-top:8px;">Chagua Picha:</label>
+                <input type="file" id="statusImageFile" class="modal-textarea" accept="image/*">
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn btn-cancel" onclick="closeSimpleModal()">Funga</button>
+                <button class="modal-btn btn-save" onclick="saveUserStatus()">Chapisha</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================
+           SUPABASE & OFFLINE-FIRST SYNC ENGINE CONFIGURATION
+           ========================================================== */
+        // Weka vigezo vyako sahihi vya Supabase hapa au vitasomwa kutoka localStorage
+        const SUPABASE_URL = "https://gulaqymundkpjfihxang.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_nqgqTocPV3N3mnCeRtJGCQ_GZ5Ypihe";
+        
+        let supabaseClient = null;
+        try {
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        } catch(e) {
+            console.warn("Supabase initialization deferred: Offline mode active.");
+        }
+
+        let currentActiveRoomId = null;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isRecording = false;
+
+        function goBackToChat() {
+            window.location.href = 'index.html';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadOwnerAvatar();
+            checkNetworkStatus();
+            window.addEventListener('online', checkNetworkStatus);
+            window.addEventListener('offline', checkNetworkStatus);
+        });
+
+        function checkNetworkStatus() {
+            const badge = document.getElementById('syncBadge');
+            if (navigator.onLine) {
+                badge.innerText = "🟢 Online (Supabase Sync)";
+                badge.style.color = "var(--success-color)";
+                syncOfflineMessages();
+            } else {
+                badge.innerText = "🟠 Offline Mode (Local Storage)";
+                badge.style.color = "var(--accent-gold)";
+            }
+        }
+
+        function loadOwnerAvatar() {
+            const ownerEl = document.getElementById('pulseOwnerInitial');
+            const savedImg = localStorage.getItem('byao_my_status_img');
+            const savedName = localStorage.getItem('byao_profile_name') || 'B';
+
+            if (ownerEl) {
+                if (savedImg) {
+                    ownerEl.innerHTML = `<img src="${savedImg}" alt="Status">`;
+                } else {
+                    ownerEl.innerText = savedName.charAt(0).toUpperCase();
+                }
+            }
+        }
+
+        function openStatusModal() {
+            document.getElementById('actionModal').style.display = 'flex';
+        }
+
+        function closeSimpleModal() {
+            document.getElementById('actionModal').style.display = 'none';
+        }
+
+        function saveUserStatus() {
+            const text = document.getElementById('statusInputText').value;
+            const fileInput = document.getElementById('statusImageFile');
+            
+            if (!text && (!fileInput || fileInput.files.length === 0)) return;
+
+            if (fileInput && fileInput.files.length > 0) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    localStorage.setItem('byao_my_status_img', e.target.result);
+                    localStorage.setItem('byao_my_status_text', text);
+                    closeSimpleModal();
+                    loadOwnerAvatar();
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                localStorage.setItem('byao_my_status_text', text);
+                closeSimpleModal();
+            }
+        }
+
+        function viewMyStatus() {
+            const savedText = localStorage.getItem('byao_my_status_text') || "Wewe bado hujaweka maelezo ya hali ya leo.";
+            const savedImg = localStorage.getItem('byao_my_status_img');
+            
+            let content = `<p>${savedText}</p>`;
+            if (savedImg) {
+                content += `<img src="${savedImg}" style="width:100%; border-radius:10px; margin-top:10px; max-height:220px; object-fit:cover;">`;
+            }
+            
+            document.getElementById('modalTitle').innerText = "Hali Yako";
+            document.getElementById('modalBodyContent').innerHTML = content;
+            document.getElementById('actionModal').style.display = 'flex';
+        }
+
+        function viewPeerStatus(name, text) {
+            document.getElementById('modalTitle').innerText = "Hali ya " + name;
+            document.getElementById('modalBodyContent').innerHTML = `<p style="font-size:14px; padding:10px 0;">"${text}"</p><small style="color:var(--text-muted);">Imewekwa leo kupitia Chat Africa Matrix.</small>`;
+            document.getElementById('actionModal').style.display = 'flex';
+        }
+                /* ==========================================================
+           LIVE ROOM & REALTIME ENGINE (SUPABASE + OFFLINE CACHE)
+           ========================================================== */
+        let roomSubscription = null;
+
+        async function openCommunityRoom(roomName, roomId) {
+            currentActiveRoomId = roomId;
+            document.getElementById('roomTitleDisplay').innerText = roomName;
+            
+            const actionContainer = document.getElementById('roomActionButtons');
+            actionContainer.innerHTML = `
+                <button class="room-action-chip" onclick="triggerRoomAction('🎙️ Rekodi Sauti', 'audio')">🎙️ Sauti</button>
+                <button class="room-action-chip" onclick="triggerFilePicker('video/*')">📹 Video</button>
+                <button class="room-action-chip" onclick="triggerFilePicker('image/*')">📊 Ripoti/Picha</button>
+                <button class="room-action-chip" onclick="triggerRoomAction('💡 Mkakati Mpya', 'text')">💡 Mkakati</button>
+            `;
+            document.getElementById('roomModal').style.display = 'flex';
+            
+            // Pakia ujumbe wa zamani kwanza
+            await loadMessagesForRoom(roomId);
+
+            // Anzisha Mfumo wa Live Realtime kutoka Supabase
+            subscribeToRoomRealtime(roomId);
+        }
+
+        function subscribeToRoomRealtime(roomId) {
+            // Funga subscription ya zamani kama ipo
+            if (roomSubscription && supabaseClient) {
+                supabaseClient.removeChannel(roomSubscription);
+            }
+
+            if (navigator.onLine && supabaseClient) {
+                roomSubscription = supabaseClient
+                    .channel(`room_${roomId}`)
+                    .on('postgres_changes', {
+                        event: 'INSERT',
+                        schema: 'public',
+                        table: 'room_messages',
+                        filter: `room_id=eq.${roomId}`
+                    }, (payload) => {
+                        handleIncomingRealtimeMessage(payload.new);
+                    })
+                    .subscribe();
+            }
+        }
+
+        async function loadMessagesForRoom(roomId) {
+            const msgList = document.getElementById('roomMessagesList');
+            msgList.innerHTML = `<div class="chat-bubble">Inapakia ujumbe...</div>`;
+
+            let localMessages = [];
+            try {
+                const cached = localStorage.getItem(`byao_room_msgs_${roomId}`);
+                if (cached) localMessages = JSON.parse(cached);
+            } catch(e) { console.error(e); }
+
+            if (navigator.onLine && supabaseClient) {
+                try {
+                    const { data, error } = await supabaseClient
+                        .from('room_messages')
+                        .select('*')
+                        .eq('room_id', roomId)
+                        .order('created_at', { ascending: true })
+                        .limit(50);
+
+                    if (!error && data) {
+                        // Unganisha ujumbe wa Supabase na ujumbe wa offline ambao bado haujatuma
+                        const unsyncedMsgs = localMessages.filter(m => m.is_offline);
+                        localMessages = [...data, ...unsyncedMsgs];
+                        localStorage.setItem(`byao_room_msgs_${roomId}`, JSON.stringify(localMessages));
+                    }
+                } catch(err) {
+                    console.warn("Supabase fetch failed, falling back to local cache:", err);
+                }
+            }
+
+            renderMessages(localMessages);
+        }
+
+        function renderMessages(messages) {
+            const msgList = document.getElementById('roomMessagesList');
+            if (!messages || messages.length === 0) {
+                msgList.innerHTML = `<div class="chat-bubble">Karibu kwenye chumba hiki! Hakuna ujumbe bado. Kuwa wa kwanza kutuma ujumbe.</div>`;
+                return;
+            }
+
+            let html = '';
+            messages.forEach(msg => {
+                let contentMarkup = msg.content_data;
+                if (msg.content_type === 'audio') {
+                    contentMarkup = `<audio controls src="${msg.content_data}"></audio>`;
+                } else if (msg.content_type === 'image') {
+                    contentMarkup = `<img src="${msg.content_data}" alt="Media">`;
+                } else if (msg.content_type === 'video') {
+                    contentMarkup = `<video controls src="${msg.content_data}"></video>`;
+                }
+
+                const offlineBadge = msg.is_offline ? ` <span style="font-size:9px; color:var(--accent-gold);">(Inasubiri mtandao...)</span>` : '';
+
+                html += `
+                       <div class="chat-bubble" style="margin-bottom:6px;">
+        <small style="color:var(--accent-gold); display:block; font-weight:bold; margin-bottom:2px;">
+            ${msg.sender_name || 'Mwanajamii'}${offlineBadge}
+        </small>
+        <div>${contentMarkup}</div>
+    </div>
+
+                `;
+            });
+            msgList.innerHTML = html;
+            msgList.scrollTop = msgList.scrollHeight;
+        }
+
+        function handleIncomingRealtimeMessage(newMsg) {
+            let localMessages = [];
+            try {
+                const cached = localStorage.getItem(`byao_room_msgs_${newMsg.room_id}`);
+                if (cached) localMessages = JSON.parse(cached);
+            } catch(e) {}
+
+            // Kuzuia kuonyesha ujumbe mara mbili kama ulishahifadhiwa local
+            const exists = localMessages.some(m => 
+                m.created_at === newMsg.created_at && m.sender_name === newMsg.sender_name
+            );
+
+            if (!exists) {
+                localMessages.push(newMsg);
+                localStorage.setItem(`byao_room_msgs_${newMsg.room_id}`, JSON.stringify(localMessages));
+                if (currentActiveRoomId === newMsg.room_id) {
+                    renderMessages(localMessages);
+                }
+            }
+        }
+
+        async function sendRoomMessage() {
+            const input = document.getElementById('roomMessageInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            await saveAndDispatchMessage('text', text);
+            input.value = '';
+        }
+
+        async function saveAndDispatchMessage(type, dataContent) {
+            const senderName = localStorage.getItem('byao_profile_name') || 'Mtumiaji wa Byao';
+            const timestamp = new Date().toISOString();
+            
+            const newMessage = {
+                room_id: currentActiveRoomId,
+                sender_name: senderName,
+                content_type: type,
+                content_data: dataContent,
+                created_at: timestamp,
+                is_offline: !navigator.onLine
+            };
+
+            // 1. Hifadhi kwenye LocalStorage (Offline-First)
+            let localMessages = [];
+            try {
+                const cached = localStorage.getItem(`byao_room_msgs_${currentActiveRoomId}`);
+                if (cached) localMessages = JSON.parse(cached);
+            } catch(e) {}
+
+            localMessages.push(newMessage);
+            localStorage.setItem(`byao_room_msgs_${currentActiveRoomId}`, JSON.stringify(localMessages));
+            renderMessages(localMessages);
+
+            // 2. Tuma Supabase kama mtandao upo
+            if (navigator.onLine && supabaseClient) {
+                try {
+                    const { is_offline, ...payloadToSend } = newMessage;
+                    const { error } = await supabaseClient.from('room_messages').insert([payloadToSend]);
+                    
+                    if (!error) {
+                        // Ondoaa tag ya offline baada ya kutuma kwa mafanikio
+                        newMessage.is_offline = false;
+                        localStorage.setItem(`byao_room_msgs_${currentActiveRoomId}`, JSON.stringify(localMessages));
+                    }
+                } catch(err) {
+                    console.warn("Imeshindikana kutuma Supabase moja kwa moja, imehifadhiwa kwenye offline queue:", err);
+                }
+            }
+        }
+
+        function closeRoomModal() {
+            if (isRecording && mediaRecorder) {
+                mediaRecorder.stop();
+                isRecording = false;
+            }
+            // Kata Realtime Channel wakati chumba kinapofungwa ili kuokoa MB/Performance
+            if (roomSubscription && supabaseClient) {
+                supabaseClient.removeChannel(roomSubscription);
+            }
+            document.getElementById('roomModal').style.display = 'none';
+        }
+    async function syncOfflineMessages() {
+    if (!navigator.onLine || !supabaseClient) return;
+
+    const roomKeys = Object.keys(localStorage).filter(key => key.startsWith('byao_room_msgs_'));
+
+    for (const key of roomKeys) {
+        try {
+            const localMsgs = JSON.parse(localStorage.getItem(key)) || [];
+            const unsyncedMsgs = localMsgs.filter(m => m.is_offline);
+
+            if (unsyncedMsgs.length > 0) {
+                // Ondoa alama ya is_offline kabla ya kutuma kwenye Supabase
+                const msgsToSend = unsyncedMsgs.map(({ is_offline, ...rest }) => rest);
+                
+                const { error } = await supabaseClient.from('room_messages').insert(msgsToSend);
+
+                if (!error) {
+                    // Safisha hali ya offline kwenye localStorage mara baada ya kufanikiwa
+                    const updatedMsgs = localMsgs.map(m => {
+                        delete m.is_offline;
+                        return m;
+                    });
+                    localStorage.setItem(key, JSON.stringify(updatedMsgs));
+                    console.log("Ujumbe wa offline umesawazishwa na Supabase kwa mafanikio!");
+                }
+            }
+        } catch (e) {
+            console.error("Kosa wakati wa usawazishaji wa offline queue:", e.message);
+        }
+    }
+}
+
+        
+        /* ==========================================================
+           HARDWARE INTEGRATIONS (MICROPHONE & CAMERA STORAGE)
+           ========================================================== */
+        async function toggleAudioRecording() {
+            const btn = document.getElementById('micRecordBtn');
+            if (!isRecording) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+
+                    mediaRecorder.ondataavailable = event => {
+                        audioChunks.push(event.data);
+                    };
+
+                    mediaRecorder.onstop = async () => {
+                        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                        const reader = new FileReader();
+                        reader.onloadend = async function() {
+                            await saveAndDispatchMessage('audio', reader.result);
+                        };
+                        reader.readAsDataURL(audioBlob);
+                        
+                        // Zima mic stream tracks zote
+                        stream.getTracks().forEach(track => track.stop());
+                    };
+
+                    mediaRecorder.start();
+                    isRecording = true;
+                    btn.style.background = 'var(--danger-color)';
+                    btn.innerText = '⏹️';
+                } catch (err) {
+                    alert("Imeshindikana kufikia kipaza sauti (Microphone): " + err.message);
+                }
+            } else {
+                if (mediaRecorder) {
+                    mediaRecorder.stop();
+                }
+                isRecording = false;
+                btn.style.background = 'var(--surface-card)';
+                btn.innerText = '🎙️';
+            }
+        }
+
+        function triggerFilePicker(acceptType) {
+            const fileInput = document.getElementById('hiddenMediaInput');
+            fileInput.accept = acceptType;
+            fileInput.click();
+        }
+
+        function handleFileSelected(input) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                const reader = new FileReader();
+                reader.onload = async function(e) {
+                    let type = 'image';
+                    if (file.type.startsWith('video/')) type = 'video';
+                    if (file.type.startsWith('audio/')) type = 'audio';
+                    
+                    await saveAndDispatchMessage(type, e.target.result);
+                };
+                reader.readAsDataURL(file);
+                input.value = '';
+            }
+        }
+
+        function triggerRoomAction(actionName, type) {
+            if (type === 'audio') {
+                toggleAudioRecording();
+            } else {
+                saveAndDispatchMessage('text', `Kitendo kilichochaguliwa: ${actionName}`);
+            }
+        }
+
+        function closeRoomModal() {
+            if (isRecording && mediaRecorder) {
+                mediaRecorder.stop();
+                isRecording = false;
+            }
+            document.getElementById('roomModal').style.display = 'none';
+        }
+
+        /* ==========================================================
+           CHEMA BONGO TRIVIA ENGINE (MASWALI 50)
+           ========================================================== */
+        const triviaQuestions = [
+            { q: "Ni nchi ipi ilikuwa ya kwanza kupata uhuru Afrika Mashariki?", opts: ["Tanzania", "Kenya", "Uganda", "Rwanda"], ans: 0 },
+            { q: "Mlima Kilimanjaro unapatikana katika nchi gani?", opts: ["Kenya", "Tanzania", "Uganda", "DRC"], ans: 1 },
+            { q: "Mto mrefu zaidi duniani ni upi?", opts: ["Mto Congo", "Mto Nile", "Mto Niger", "Mto Zambezi"], ans: 1 },
+            { q: "Ziwa Viktoria linapakana na nchi ngapi?", opts: ["Nchi 2", "Nchi 3", "Nchi 4", "Nchi 5"], ans: 1 },
+            { q: "Sarafu inayotumika nchini Nigeria inaitwaje?", opts: ["Shilingi", "Naira", "Cedi", "Rand"], ans: 1 },
+            { q: "Mji mkuu wa Afrika Kusini kisheria ni upi?", opts: ["Pretoria", "Johannesburg", "Cape Town", "Durban"], ans: 0 },
+            { q: "Lugha inayozungumzwa na watu wengi zaidi barani Afrika ni ipi?", opts: ["Kiingereza", "Kifaransa", "Kiswahili", "Kiarabu"], ans: 2 },
+            { q: "Taifa la kwanza barani Afrika kupata uhuru kutoka kwa wakoloni (1957) lilikuwa lipi?", opts: ["Ghana", "Misri", "Nigeria", "Senegal"], ans: 0 },
+            { q: "Jangwa kubwa zaidi duniani la joto linapatikana wapi?", opts: ["Kalahari", "Sahara", "Namib", "Atacama"], ans: 1 },
+            { q: "Nchi ya pili kwa wingi wa watu Afrika ni ipi?", opts: ["Ethiopia", "Nigeria", "Misri", "DRC"], ans: 0 }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let randomizedQuestions = [];
+
+        function startTriviaGame() {
+            randomizedQuestions = [...triviaQuestions].sort(() => Math.random() - 0.5);
+            currentQuestionIndex = 0;
+            score = 0;
+            renderTriviaQuestion();
+            document.getElementById('actionModal').style.display = 'flex';
+        }
+
+        function renderTriviaQuestion() {
+            if (currentQuestionIndex >= randomizedQuestions.length) {
+                document.getElementById('modalTitle').innerText = "🏆 Mchezo Umekwisha!";
+                document.getElementById('modalBodyContent').innerHTML = `
+                    <p style="text-align:center; font-size:16px;">Hongera sana! Umemaliza maswali.</p>
+                    <p style="text-align:center; color:var(--accent-gold); font-size:18px; font-weight:bold;">Alama Zako: ${score} / ${randomizedQuestions.length * 10}</p>
+                    <button class="modal-btn btn-save" onclick="startTriviaGame()" style="margin-top:15px; width:100%;">Cheza Tena</button>
+                `;
+                return;
+            }
+
+            const item = randomizedQuestions[currentQuestionIndex];
+            document.getElementById('modalTitle').innerText = `🏆 Chemsha Bongo (${currentQuestionIndex + 1}/${randomizedQuestions.length})`;
+            
+            let buttonsMarkup = '';
+            item.opts.forEach((opt, idx) => {
+                buttonsMarkup += `<button class="modal-btn btn-cancel" style="text-align:left; margin-top:6px;" onclick="checkTriviaAnswer(${idx}, ${item.ans})">${String.fromCharCode(65 + idx)}. ${opt}</button>`;
+            });
+
+            document.getElementById('modalBodyContent').innerHTML = `
+                <p><b>Swali:</b> ${item.q}</p>
+                <div style="display:flex; flex-direction:column; gap:4px; margin-top:10px;">
+                    ${buttonsMarkup}
+                </div>
+                <div id="triviaFeedback" style="margin-top:12px; font-weight:bold; font-size:13px; text-align:center;"></div>
+            `;
+        }
+
+        function checkTriviaAnswer(selectedOpt, correctOpt) {
+            const feedbackEl = document.getElementById('triviaFeedback');
+            if (selectedOpt === correctOpt) {
+                score += 10;
+                feedbackEl.style.color = 'var(--success-color)';
+                feedbackEl.innerText = "✓ Jibu Sahihi!";
+            } else {
+                feedbackEl.style.color = 'var(--danger-color)';
+                feedbackEl.innerText = "✗ Si sahihi! Jibu: " + randomizedQuestions[currentQuestionIndex].opts[correctOpt];
+            }
+
+            setTimeout(() => {
+                currentQuestionIndex++;
+                renderTriviaQuestion();
+            }, 1000);
+        }
+
+        function openByaoApp(appName, appUrl) {
+            if(appUrl && appUrl !== '#') {
+                window.open(appUrl, '_blank');
+            } else {
+                document.getElementById('modalTitle').innerText = appName;
+                document.getElementById('modalBodyContent').innerHTML = `<p>Mfumo wa <b>${appName}</b> unakuja hivi karibuni ndani ya mtandao wa Byao Ecosystem.</p>`;
+                document.getElementById('actionModal').style.display = 'flex';
+            }
+        }
+        // Hakikisha _supabase tayari imeunganishwa (initialized) kwenye mradi wako
+document.addEventListener("DOMContentLoaded", () => {
+    fetchDiscoveryProfiles();
+});
+
+async function fetchDiscoveryProfiles() {
+    const profilesContainer = document.getElementById('discoveryProfilesContainer');
+    if (!profilesContainer) return;
+
+    profilesContainer.innerHTML = `<div class="loading-spinner">Inapakia jamii ya Chat Africa... ⏳</div>`;
+
+    try {
+        // Tumia supabaseClient na safu sahihi (created_at badala ya updated_at)
+        const { data: users, error } = await supabaseClient
+            .from('profiles')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        if (!users || users.length === 0) {
+            profilesContainer.innerHTML = `<p class="no-users">Hakuna wasifu uliopatikana kwa sasa.</p>`;
+            return;
+        }
+
+        let htmlContent = '';
+        users.forEach(user => {
+            // Tumia full_name na avatar_initial kulingana na jedwali lako la Supabase
+            const displayName = user.full_name || 'Mtumiaji Asiyejulikana';
+            const displayInitial = user.avatar_initial || displayName.charAt(0).toUpperCase();
+
+            const avatarHtml = user.avatar 
+                ? `<img src="${user.avatar}" alt="${displayName}" style="width:50px; height:50px; object-fit:cover; border-radius:50%;">`
+                : `<div class="avatar-placeholder" style="width:50px; height:50px; background:#4f46e5; color:#fff; display:flex; align-items:center; justify-content:center; border-radius:50%; font-weight:bold;">${displayInitial}</div>`;
+
+            htmlContent += `
+                <div class="discovery-user-card" style="display: flex; align-items: center; gap: 12px; padding: 12px; background: #1e1e2f; margin-bottom: 8px; border-radius: 12px; border: 1px solid #2a2a3f;">
+                    <div class="user-avatar-wrapper">${avatarHtml}</div>
+                    <div class="user-info" style="flex-grow: 1;">
+                        <h4 style="margin: 0; color: #fff; font-size: 16px;">${displayName}</h4>
+                        <p style="margin: 4px 0 0; color: #a0aec0; font-size: 13px;">${user.status || 'Hali haijawekwa'}</p>
+                    </div>
+                    <button onclick="startDirectChat('${user.phone}')" style="background: #4f46e5; color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer;">Piga Gumzo</button>
+                </div>
+            `;
+        });
+
+        profilesContainer.innerHTML = htmlContent;
+
+    } catch (err) {
+        console.error("Hitilafu katika kupakia orodha ya wasifu:", err.message);
+        profilesContainer.innerHTML = `<p class="error-text">Imeshindikana kupakia orodha. Jaribu tena.</p>`;
+    }
+}
+
+function startDirectChat(phone) {
+    console.log("Anzisha gumzo na:", phone);
+    window.location.href = `chat.html?phone=${phone}`;
+}
+
+
+    
+/* Login required: same account as index.html (session is shared on the same site) */
+(async function () {
+    try {
+        if (!supabaseClient) return;
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        if (!session) { location.replace('index.html'); }
+    } catch (e) { location.replace('index.html'); }
+})();
+</script>
+</body>
+</html>
+
